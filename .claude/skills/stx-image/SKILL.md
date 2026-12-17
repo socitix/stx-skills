@@ -1,7 +1,7 @@
 ---
 name: stx-image
 description: Analyze project images for AI-context-safe sizing. Reports unused and oversized images with target sizes and reasons, then optionally resizes via sips or deletes unused.
-version: 1.11.3
+version: 1.11.4
 author: STX
 ---
 
