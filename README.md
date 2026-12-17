@@ -125,7 +125,7 @@ Every skill is one of three types based on where you run it:
 |---|---|---|
 | **main-bound** | You're on `main` and want to start something (skill spawns a worktree) | `/stx-feature`, `/stx-fix` |
 | **worktree-bound** | You're in a feature worktree (skill operates on it) | `/stx-pr-merge`, `/stx-worktree-report` |
-| **any-bound** | Runs anywhere — utilities | `/stx-checkin`, `/stx-version-bump`, `/stx-image`, `/stx-magazine-report`, `/stx-help`, `/stx-help-html` |
+| **any-bound** | Runs anywhere — utilities | `/stx-checkin`, `/stx-version-bump`, `/stx-report`, `/stx-connect-workforce`, `/stx-magazine-report`, `/stx-help`, `/stx-help-html` |
 
 ### `/stx-feature` — multi-agent feature wave  *(main-bound)*
 
@@ -237,21 +237,25 @@ Writes to the working folder (or topic-named subfolder). Returns the file path +
 
 See [.claude/skills/stx-magazine-report/SKILL.md](.claude/skills/stx-magazine-report/SKILL.md) and the [reusable prompt template](.claude/skills/stx-magazine-report/prompt.md).
 
-### `/stx-image` — AI-context-safe image audit  *(any-bound)*
-
-Reports unused and oversized images with a "why" for each target, then optionally resizes via macOS `sips` or removes unused. Default mode makes zero changes.
+### `/stx-report` — Claude token usage for the day  *(any-bound)*
 
 ```bash
-/stx-image                                  # Analyze cwd
-/stx-image public/                          # Analyze a subdirectory
-/stx-image --apply                          # Resize oversized in-place
-/stx-image --apply --delete-unused          # Also remove unreferenced
-/stx-image --size-kb 300 --max-dimension 1280   # Tighter thresholds
+/stx-report                      # today: total, cache split, by model, by workspace → pane / worktree
+/stx-report --days 7             # last 7 days, with a per-day table
+/stx-report --json               # machine-readable (COS dashboards)
 ```
 
-Thresholds default to 500 KB and 1568 px (Claude Vision's internal cap); logos/icons target 512 px.
+Reads Claude Code's own transcripts — no hooks — counting each API request once and attributing it by its own `cwd` and session name. Connected to stx-workforce, every run first syncs into `<workforceHome>/workspaces-stat.jsonl` (next to `workspaces.json`), so history outlives Claude Code's 30-day transcript pruning. See [.claude/skills/stx-report/SKILL.md](.claude/skills/stx-report/SKILL.md).
 
-See [.claude/skills/stx-image/SKILL.md](.claude/skills/stx-image/SKILL.md).
+### `/stx-connect-workforce` — point stx-skills at stx-workforce  *(any-bound)*
+
+```bash
+/stx-connect-workforce                     # search up from here (and ~/stx-workforce)
+/stx-connect-workforce ~/stx-workforce     # explicit folder
+/stx-connect-workforce --show | --clear
+```
+
+Saves `workforceHome` in the per-user `~/.claude/stx-skill-settings.json` (never in a repo). With several candidates it lists them and asks instead of guessing. See [.claude/skills/stx-connect-workforce/SKILL.md](.claude/skills/stx-connect-workforce/SKILL.md).
 
 ### `/stx-help` — terse text-mode reference  *(any-bound)*
 
@@ -300,7 +304,7 @@ npm run clean       # remove dist/
 
 # Smoke test skills
 node dist/skills/stx-checkin.js --dry-run
-node dist/skills/stx-image.js --help
+node dist/skills/stx-report.js --help
 node dist/skills/stx-worktree-report.js --pretty
 node dist/cli/install.js --list
 ```
@@ -332,12 +336,16 @@ stx-skills/
 │   │   ├── cursor-transform.ts               # --cursor install-time transforms
 │   │   └── generate-help.ts                  # rebuilds help docs from catalog.json
 │   ├── lib/
+│   │   ├── settings.ts                       # per-user ~/.claude/stx-skill-settings.json (workforceHome)
+│   │   ├── usage.ts                          # Claude transcripts → workspaces-stat.jsonl; dedup + attribution
+│   │   ├── workforce.ts                      # stx-workforce discovery, workspaces, attribution
 │   │   └── version-bump.ts                   # shared SemVer + Conventional-Commits policy
 │   └── skills/
 │       ├── stx-checkin.ts
 │       ├── stx-pr-merge.ts
 │       ├── stx-version-bump.ts
-│       ├── stx-image.ts
+│       ├── stx-report.ts
+│       ├── stx-connect-workforce.ts
 │       └── stx-worktree-report.ts
 ├── dist/                                     # gitignored — compiled output
 ├── index.html                                # GitHub Pages root — generated from help.html
@@ -359,7 +367,8 @@ stx-skills/
 │       ├── stx-checkin/        (SKILL.md + catalog.json + README.md)
 │       ├── stx-pr-merge/       (SKILL.md + catalog.json + README.md)
 │       ├── stx-version-bump/   (SKILL.md + catalog.json)
-│       ├── stx-image/          (SKILL.md + catalog.json + README.md)
+│       ├── stx-report/         (SKILL.md + catalog.json)
+│       ├── stx-connect-workforce/ (SKILL.md + catalog.json)
 │       ├── stx-magazine-report/(SKILL.md + catalog.json + README.md + prompt.md)
 │       ├── stx-worktree-report/(SKILL.md + catalog.json + template.html)
 │       ├── stx-help/           (SKILL.md + catalog.json)              ← BEGIN/END AUTO region

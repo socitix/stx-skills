@@ -1,0 +1,50 @@
+{
+  "$schema": "../catalog.schema.json",
+  "name": "stx-report",
+  "slash": "/stx-report",
+  "version": "1.11.4",
+  "zone": "any",
+  "icon": "U",
+  "terminal": {
+    "group": "ANY-BOUND",
+    "lines": [
+      "Total Claude token usage for the day, by workspace / pane / worktree"
+    ]
+  },
+  "card": {
+    "summary": "Today's Claude token usage across every workspace: total, cache split, by model, by workspace → pane / worktree.",
+    "paragraph": "Reads Claude Code's own transcripts — no hooks — counting each API request once and attributing it by its own <code>cwd</code> and session name. When connected via <code>/stx-connect-workforce</code>, every run first syncs into <code>workspaces-stat.jsonl</code> next to stx-workforce's <code>workspaces.json</code>, so history outlives Claude Code's 30-day transcript pruning. Not connected, it reports from the transcripts grouped by repo and says how to connect.",
+    "use_when": [
+      "\"How many tokens did we use today?\"",
+      "Which workspace or pane is spending the most",
+      "Feeding a COS dashboard (<code>--json</code>)"
+    ],
+    "dontuse_when": [
+      "You want one worktree's spend in a review artifact — <code>/stx-worktree-report</code> includes it",
+      "You need a dollar figure — it reports tokens only"
+    ],
+    "invocations": [
+      { "comment": "Today", "cmd": "/stx-report" },
+      { "comment": "One day", "cmd": "/stx-report <o>--date</o> 2026-12-16" },
+      { "comment": "Last week, per day", "cmd": "/stx-report <o>--days</o> 7" },
+      { "comment": "Machine-readable", "cmd": "/stx-report <o>--json</o>" }
+    ],
+    "extras": [
+      {
+        "kind": "table",
+        "title": "Persistent store (in the stx-workforce folder)",
+        "headers": ["Piece", "Role"],
+        "rows": [
+          ["<code>workspaces.json</code>", "stx-workforce's config: workspaces, panes, folders (read-only here)"],
+          ["<code>workspaces-stat.jsonl</code>", "One line per Claude request: day, workspace id, pane, repo, worktree, branch, session, model, subagent, tokens"],
+          ["Chief of Staff", "Its own sessions are recorded under workspace id <code>COS</code>"]
+        ]
+      },
+      {
+        "kind": "callout",
+        "tone": "teal",
+        "html": "Cache reads are usually 90%+ of the total — the report shows input, cache write, cache read and output separately so the headline isn't mistaken for fresh input."
+      }
+    ]
+  }
+}

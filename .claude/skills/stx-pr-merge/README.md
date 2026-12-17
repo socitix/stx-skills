@@ -93,7 +93,7 @@ The first counts as chain approval. The second does not, and the skill should ru
 
 ```
 stx-pr-merge.ts
-├── ANSI Colors (matches stx-checkin / stx-image)
+├── ANSI Colors (matches stx-checkin)
 ├── CLI Options
 │   ├── parseArgs()
 │   └── showHelp()
@@ -113,8 +113,8 @@ stx-pr-merge.ts
 │   ├── step6_cleanupWorktree()
 │   └── step7_deleteLocalBranch()
 ├── Wave usage logging              # token + wall-clock time per /stx-feature wave
-│   ├── encodeProjectDir()          # cwd → ~/.claude/projects dir name
-│   ├── sumProjectDir()             # sessions + */subagents/*.jsonl, dedup by uuid
+│   ├── (lib/usage) loadUsage()     # transcripts → workspaces-stat.jsonl when connected
+│   ├── (lib/usage) worktreeSpend() # requests in the worktree or on its branch
 │   ├── findWaveStatePath()         # match docs/waves/*/wave-state.json to branch
 │   └── logWaveUsage()              # best-effort; writes the `usage` block
 └── Halt helpers
@@ -126,7 +126,7 @@ stx-pr-merge.ts
 
 A `/stx-feature` wave finishes — and renders its `result.html` — *before* the branch is merged. The merge is what truly closes the episode, and `/stx-pr-merge` is the one step that runs at that boundary with the worktree path, branch, and PR number already in hand. So this is where the wave's final token + time tally is taken.
 
-The record is written **before the commit step** so the updated `wave-state.json` is staged into the PR and merged — no post-merge write to a clean `main`, no separate database. Each wave owns its worktree, and Claude Code writes every turn's usage (orchestrator *and* every subagent) under `~/.claude/projects/<encoded-worktree>/`, so summing that one directory — deduped by line `uuid` — is exactly this wave's spend. The whole thing is a pure reader of on-disk transcripts; nothing instruments the model.
+The record is written **before the commit step** so the updated `wave-state.json` is staged into the PR and merged — no post-merge write to a clean `main`, no separate database. Each wave owns its worktree, and Claude Code records every request's usage (orchestrator *and* every subagent) in its transcripts with the request's own `cwd` and `gitBranch`. The shared reader in `src/lib/usage.ts` counts each request once (message id + request id — a response spans several lines with identical usage, so line `uuid` over-counts) and keeps those inside the worktree or on its branch. The transcript folder name is not used: it reflects where a session started, usually the main checkout. When stx-workforce is connected, the same pass syncs into `workspaces-stat.jsonl`. The whole thing is a pure reader of on-disk transcripts; nothing instruments the model.
 
 **Best-effort by contract.** `logWaveUsage()` never throws and the step always exits 0. A merge must never fail because usage couldn't be tallied. Branches with no matching wave (a manual branch, or a `/stx-fix`) are skipped silently.
 

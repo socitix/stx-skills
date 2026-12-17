@@ -1,13 +1,13 @@
 ---
 name: stx-worktree-report
-description: Generate a polished single-file HTML report explaining the changes made in a git worktree (or branch). Renders an executive summary, approach trade-off table, architecture diagrams (Mermaid), per-file diffs, test results, and deferred caveats — using the embedded template in this skill so every report has a consistent shape.
+description: Generate a polished single-file HTML report explaining the changes made in a git worktree (or branch). Renders an executive summary, approach trade-off table, architecture diagrams (Mermaid), per-file diffs, test results, the worktree's Claude token spend, and deferred caveats — using the embedded template in this skill so every report has a consistent shape.
 version: 1.11.4
 author: STX
 ---
 
 # /stx-worktree-report
 
-Produces a self-contained `*.html` file under `docs/` that documents the work done in a git worktree (or feature branch). The output is the same shape every time: executive summary with stats, approach trade-off table, architecture diagrams via Mermaid, file-by-file change summary with inline diffs, test results, and a "deferred caveats" section.
+Produces a self-contained `*.html` file under `docs/` that documents the work done in a git worktree (or feature branch). The output is the same shape every time: executive summary with stats, approach trade-off table, architecture diagrams via Mermaid, file-by-file change summary with inline diffs, test results, the worktree's Claude token spend, and a "deferred caveats" section.
 
 ## When to use it
 
@@ -62,6 +62,14 @@ git -C <worktree> status --short
 git -C <worktree> diff <base>...HEAD -- <file>
 ```
 
+Also run the CLI helper for the worktree's Claude spend (it prints JSON; the `spend` and `spendNotice` fields feed `{{SPEND_HTML}}`):
+
+```bash
+node "<skill-dir>/stx-worktree-report.js" --worktree <worktree>
+```
+
+Spend counts every Claude request whose cwd is inside the worktree, plus requests on its branch made from the repo's main checkout — subagents included. When stx-workforce is connected (`/stx-connect-workforce`), the helper first syncs Claude Code's transcripts into `<workforceHome>/workspaces-stat.jsonl` and reads from there, so the figure survives transcript pruning; otherwise it reads the transcripts directly and sets `spendNotice`.
+
 Also capture, if visible in conversation history:
 - Test runner output (playwright, vitest, jest)
 - Build / lint output
@@ -90,6 +98,7 @@ Tokens in the template (replace each one as a literal string substitution):
 | `{{FILES_TABLE_HTML}}` | Summary table of changed files with owner (if multi-agent), status pill, and ± counts. |
 | `{{FILE_DETAILS_HTML}}` | One `<h3>` per non-trivial file, followed by a 2–3 sentence rationale and a `.diff` block showing the most informative hunk. **Don't paste the whole diff** — pick the hunk that best tells the story. |
 | `{{TEST_RESULTS_HTML}}` | `<pre><code>` block containing the actual test runner output, lightly trimmed. |
+| `{{SPEND_HTML}}` | Claude tokens spent on this worktree, from the CLI's `spend` object (see Step 2). Use `.stat` cards: total tokens, requests, sessions + subagents, first → last activity; then a small table of `by_model`. Show `cache_read` separately — it is usually most of the total. If `spendNotice` is set, add it as a `.callout`. If `spend` is null, write one line saying spend was unavailable and why. |
 | `{{CAVEATS_HTML}}` | `<ol>` of things noticed but deliberately not fixed in this worktree (with reasons). |
 | `{{OUT_OF_SCOPE_HTML}}` | `<ul>` of explicit non-goals: things a reader might assume changed but didn't. |
 

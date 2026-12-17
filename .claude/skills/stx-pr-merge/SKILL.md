@@ -52,9 +52,11 @@ node "<skill-dir>/stx-pr-merge.js" --log-usage \
 What it does:
 
 - Finds the `docs/waves/*/wave-state.json` whose `worktree_path` / `branch` matches this branch. If none matches (a manual branch, or a `/stx-fix`), it prints one line and **skips** — there is nothing to log.
-- Sums `message.usage` across the wave's transcripts under `~/.claude/projects/<encoded-worktree>/` — **every orchestrator session and every subagent** (`<session>/subagents/*.jsonl`: Analyst, Architect, QA, Reviewer, tier Devs), deduped by line `uuid`. Because each wave owns its worktree, that directory is exactly this wave's spend.
+- Reads Claude Code's transcripts (`~/.claude/projects/**`, **every orchestrator session and every subagent**: Analyst, Architect, QA, Reviewer, tier Devs) and counts each API request once — deduplicated by message id + request id, because one response is written as several lines carrying the same usage.
+- Attributes requests by each line's own `cwd` and `gitBranch`: everything run inside the worktree, plus anything on the branch from the repo's main checkout. (The transcript folder is named after the cwd a session *started* in — usually the main checkout — so it is not used for attribution.)
+- When stx-workforce is connected (`/stx-connect-workforce`), syncs the transcripts into `<workforceHome>/workspaces-stat.jsonl` first and reads from there; otherwise reads the transcripts directly and notes `not-connected-to-stx-workforce`.
 - Computes wall-clock time from the wave's `started_at` to now.
-- Writes a `usage` block (token totals + duration + session/subagent counts) into `wave-state.json`.
+- Writes a `usage` block (token totals + duration + request/session/subagent counts + per-model totals + source) into `wave-state.json`.
 
 This step is **best-effort**: it always exits 0. Any failure prints a one-line warning and the chain continues. A usage-logging failure must **never** fail or roll back a merge. (The full `stx-pr-merge.js` chain runs this same step automatically right after pre-flight; the standalone command above is for the Claude-driven prose path.)
 
