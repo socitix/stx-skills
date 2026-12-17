@@ -272,13 +272,16 @@ function installAgents(
  */
 function vendorSharedLibs(name: string, scriptPath: string): void {
   const source = fs.readFileSync(scriptPath, 'utf8');
-  const modules = new Set(
-    [...source.matchAll(/require\("\.\.\/lib\/([A-Za-z0-9_.-]+)"\)/g)].map(m => m[1]),
-  );
-  if (modules.size === 0) return;
+  const pending = [...source.matchAll(/require\("\.\.\/lib\/([A-Za-z0-9_.-]+)"\)/g)].map(m => m[1]);
+  if (pending.length === 0) return;
 
+  // Shared modules may require each other as `./<mod>` — vendor the closure.
   const libDest = path.join(path.dirname(scriptPath), 'lib');
-  for (const mod of modules) {
+  const done = new Set<string>();
+  while (pending.length) {
+    const mod = pending.shift()!;
+    if (done.has(mod)) continue;
+    done.add(mod);
     const libSrc = path.join(PACKAGE_ROOT, 'dist', 'lib', `${mod}.js`);
     if (!fs.existsSync(libSrc)) {
       console.log(c.warn(`  ⚠ ${name}: dist/lib/${mod}.js missing — ${name}.js will fail at startup`));
@@ -288,9 +291,48 @@ function vendorSharedLibs(name: string, scriptPath: string): void {
     if (fs.existsSync(`${libSrc}.map`)) {
       copyFileSyncSafe(`${libSrc}.map`, path.join(libDest, `${mod}.js.map`));
     }
+    const libSource = fs.readFileSync(libSrc, 'utf8');
+    for (const m of libSource.matchAll(/require\("\.\/([A-Za-z0-9_.-]+)"\)/g)) pending.push(m[1]);
   }
 
   writeTextFile(scriptPath, source.replace(/require\("\.\.\/lib\//g, 'require("./lib/'));
+}
+
+/**
+ * Remove stx-* skills the target still has but this package no longer ships
+ * (e.g. /stx-image after it was retired). Only folders that are recognisably
+ * ours are removed: a SKILL.md with `author: STX`, or a symlink into this
+ * package. Anything else named stx-* is left alone and reported.
+ */
+function pruneRetiredSkills(target: string, platform: Platform, available: string[]): number {
+  const dest = skillsDest(target, platform);
+  if (!fs.existsSync(dest)) return 0;
+  const prefix = platform === 'cursor' ? '.cursor' : '.claude';
+  let removed = 0;
+  for (const entry of fs.readdirSync(dest, { withFileTypes: true })) {
+    if (!entry.name.startsWith(STX_AGENT_PREFIX) || available.includes(entry.name)) continue;
+    const dir = path.join(dest, entry.name);
+    let ours = false;
+    try {
+      if (fs.lstatSync(dir).isSymbolicLink()) {
+        const to = path.resolve(dest, fs.readlinkSync(dir));
+        ours = to.startsWith(path.join(PACKAGE_ROOT, '.claude', 'skills') + path.sep);
+      } else {
+        const md = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
+        ours = /^author:\s*STX\s*$/m.test(md);
+      }
+    } catch {
+      ours = false;
+    }
+    if (!ours) {
+      console.log(c.warn(`  ⚠ ${prefix}/skills/${entry.name}: not shipped by stx-skills and not recognisably ours — left in place`));
+      continue;
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+    console.log(c.success(`  ✓ ${prefix}/skills/${entry.name}  ${c.dim('(retired — removed)')}`));
+    removed++;
+  }
+  return removed;
 }
 
 function installSkill(
@@ -369,6 +411,7 @@ function runInstallPass(
   }
 
   if (options.skills.length === 0) {
+    pruneRetiredSkills(options.target, platform, listAvailableSkills());
     const agentsResult = installAgents(options.target, options, platform);
     if (agentsResult.count > 0) {
       const prefix = platform === 'cursor' ? '.cursor' : '.claude';

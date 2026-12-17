@@ -802,8 +802,8 @@
 <!-- BEGIN AUTO: cover stats — generated from .claude/skills/*/catalog.json + package.json by `npm run build` -->
       <div class="stat"><span class="n">2</span><span class="l">Primary skills</span></div>
       <div class="stat"><span class="n teal">2</span><span class="l">Worktree skills</span></div>
-      <div class="stat"><span class="n green">6</span><span class="l">Helper skills</span></div>
-      <div class="stat"><span class="n gold">v1.11.4</span><span class="l">Current release</span></div>
+      <div class="stat"><span class="n green">7</span><span class="l">Helper skills</span></div>
+      <div class="stat"><span class="n gold">v1.12.0</span><span class="l">Current release</span></div>
 <!-- END AUTO: cover stats -->
     </div>
   </div>
@@ -1220,7 +1220,7 @@
         <ul>
           <li><code>/stx-feature</code> and <code>/stx-fix</code> start on main because they <em>spawn</em> a worktree.</li>
           <li><code>/stx-pr-merge</code> and <code>/stx-worktree-report</code> run inside the worktree because that's where the work lives.</li>
-          <li><code>/stx-checkin</code>, <code>/stx-image</code>, <code>/stx-magazine-report</code>, <code>/stx-help</code>, <code>/stx-help-html</code> are branch-agnostic — they don't care.</li>
+          <li><code>/stx-checkin</code>, <code>/stx-report</code>, <code>/stx-connect-workforce</code>, <code>/stx-magazine-report</code>, <code>/stx-help</code>, <code>/stx-help-html</code> are branch-agnostic — they don't care.</li>
           <li>The settings file lives in main's checkout; each new worktree gets a copy at creation.</li>
         </ul>
       </div>
@@ -1362,7 +1362,8 @@
           </div>
           <ul>
             <li>/stx-checkin<span class="when">commit + push with security scan</span></li>
-            <li>/stx-image<span class="when">audit / resize project images</span></li>
+            <li>/stx-report<span class="when">today's Claude token usage by workspace</span></li>
+            <li>/stx-connect-workforce<span class="when">point stx-skills at stx-workforce</span></li>
             <li>/stx-magazine-report<span class="when">magazine-style HTML report from any source</span></li>
             <li>/stx-help<span class="when">terse text help</span></li>
             <li>/stx-help-html<span class="when">this walkthrough</span></li>
@@ -1566,6 +1567,8 @@
           <tr><td class="k">.cursor/skills/&lt;name&gt;/</td><td>Skill source + CLI binary (Cursor, transformed)</td><td>No — installer wipes &amp; replaces stx-*</td></tr>
           <tr><td class="k">.cursor/agents/stx-*.md</td><td>Persona contracts for Task tool</td><td>No — installer refreshes stx-* only</td></tr>
           <tr><td class="k">.claude/stx-skill-settings.json</td><td>Project-wide settings</td><td>Yes — outside installer sweep</td></tr>
+          <tr><td class="k">~/.claude/stx-skill-settings.json</td><td>Per-user settings (<code>workforceHome</code>)</td><td>Yes — never touched by the installer</td></tr>
+          <tr><td class="k">&lt;workforceHome&gt;/workspaces-stat.jsonl</td><td>One line per Claude request, all workspaces (<code>/stx-report</code>)</td><td>Yes — lives with the stx-workforce setup</td></tr>
           <tr><td class="k">.claude/worktrees/&lt;name&gt;/</td><td>The feature worktree itself</td><td>Yes — outside installer sweep</td></tr>
           <tr><td class="k">&lt;worktree&gt;/docs/waves/&lt;id&gt;/</td><td>wave-state.json + 4 HTML artifacts</td><td>Committed to feature branch</td></tr>
         </tbody>
@@ -1609,7 +1612,7 @@
           <span class="ico">F</span>
           <span class="nm">/stx-feature<span class="one">Multi-agent feature wave. Analyst → Architect → QA → Dev with Reviewer gate between Dev and QA. Three approval gates, orchestrator-run interviews (subagents can't reach the user), tier-specialized Devs, suspicious-change tracking, reviewer_verdicts[] trail. Agents write only <code>wave-state.json</code>; every HTML artifact is rendered from it deterministically, so the two can't drift. <code>--autonomous</code> mode auto-approves all gates for unattended runs (never commits). Personas live in <code>.claude/agents/</code>.</span></span>
           <span class="type type-main">main-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -1679,7 +1682,7 @@
           <span class="ico">B</span>
           <span class="nm">/stx-fix<span class="one">Two-agent QA → Coder loop for a known bug. Failing test first, smallest change to make it pass. Writes a per-fix folder under <code>docs/waves/fix-{slug}/</code>. Personas live in <code>.claude/agents/</code>.</span></span>
           <span class="type type-main">main-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -1753,7 +1756,7 @@
           <span class="ico">C</span>
           <span class="nm">/stx-checkin<span class="one">Commit + push with security scan. Blocks secrets, warns on noise, offers PR on feature branches.</span></span>
           <span class="type type-any">any-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -1803,7 +1806,7 @@
           <span class="ico">M</span>
           <span class="nm">/stx-pr-merge<span class="one">Full chain: commit → version bump → push → PR → build → squash-merge → refresh main → tag &amp; push → build → cleanup. Halts on any failure.</span></span>
           <span class="type type-wt">worktree-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -1865,7 +1868,7 @@
           <span class="ico">V</span>
           <span class="nm">/stx-version-bump<span class="one">Standalone SemVer bump: reads package.json, infers a conservative level from the commit subject, writes a separate chore(release) commit, tags locally. No push.</span></span>
           <span class="type type-any">any-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -1929,13 +1932,13 @@
       <details class="skill" id="sk-stx-worktree-report">
         <summary>
           <span class="ico">R</span>
-          <span class="nm">/stx-worktree-report<span class="one">Single-file HTML report of worktree changes. Exec summary, approach table, Mermaid diagrams, per-file diffs, test results.</span></span>
+          <span class="nm">/stx-worktree-report<span class="one">Single-file HTML report of worktree changes. Exec summary, approach table, Mermaid diagrams, per-file diffs, test results, Claude spend.</span></span>
           <span class="type type-wt">worktree-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
-          <p>Self-contained <code>*.html</code> under <code>docs/</code> documenting a worktree's changes. Same shape every time: stats, status pills, approach trade-off table, two Mermaid diagrams, per-file diffs, test output, deferred caveats.</p>
+          <p>Self-contained <code>*.html</code> under <code>docs/</code> documenting a worktree's changes. Same shape every time: stats, status pills, approach trade-off table, two Mermaid diagrams, per-file diffs, test output, the worktree's Claude token spend (from <code>workspaces-stat.jsonl</code> when connected via <code>/stx-connect-workforce</code>), deferred caveats.</p>
 
           <div class="blocks">
             <div class="block use"><div class="lbl">Use when</div><ul>
@@ -1969,58 +1972,96 @@
             <li>Two Mermaid diagrams (flowchart + sequence)</li>
             <li>Files table + per-file detail with informative hunks</li>
             <li>Test results (trimmed runner output)</li>
+            <li>Claude spend — tokens, requests, sessions, subagents, by model</li>
             <li>Deferred caveats</li>
             <li>Out of scope</li>
           </ol>
         </div>
       </details>
 
-      <details class="skill" id="sk-stx-image">
+      <details class="skill" id="sk-stx-report">
         <summary>
-          <span class="ico">I</span>
-          <span class="nm">/stx-image<span class="one">Audit project images for AI-context-safe sizing. Reports unused &amp; oversized; optional resize via macOS sips.</span></span>
+          <span class="ico">U</span>
+          <span class="nm">/stx-report<span class="one">Today's Claude token usage across every workspace: total, cache split, by model, by workspace → pane / worktree.</span></span>
           <span class="type type-any">any-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
-          <p>Scans for images, reports which are unreferenced and which exceed Claude Vision's 1568 px / 500 KB thresholds. Default mode makes no changes.</p>
+          <p>Reads Claude Code's own transcripts — no hooks — counting each API request once and attributing it by its own <code>cwd</code> and session name. When connected via <code>/stx-connect-workforce</code>, every run first syncs into <code>workspaces-stat.jsonl</code> next to stx-workforce's <code>workspaces.json</code>, so history outlives Claude Code's 30-day transcript pruning. Not connected, it reports from the transcripts grouped by repo and says how to connect.</p>
 
           <div class="blocks">
             <div class="block use"><div class="lbl">Use when</div><ul>
-              <li>Images bloating context</li>
-              <li>Want a defensible report before cleanup</li>
-              <li>Want to know which assets are unreferenced</li>
+              <li>"How many tokens did we use today?"</li>
+              <li>Which workspace or pane is spending the most</li>
+              <li>Feeding a COS dashboard (<code>--json</code>)</li>
             </ul></div>
             <div class="block dontuse"><div class="lbl">Don't use when</div><ul>
-              <li>Not on macOS and don't need analysis (raster dims need sips)</li>
-              <li>Images loaded by constructed strings (false positives in "unused")</li>
+              <li>You want one worktree's spend in a review artifact — <code>/stx-worktree-report</code> includes it</li>
+              <li>You need a dollar figure — it reports tokens only</li>
             </ul></div>
           </div>
 
           <h4>Invocations</h4>
-          <pre><span class="c"># Analyze only</span>
-/stx-image
+          <pre><span class="c"># Today</span>
+/stx-report
 
-<span class="c"># Subfolder</span>
-/stx-image <span class="o">--folder</span> public
+<span class="c"># One day</span>
+/stx-report <span class="o">--date</span> 2026-12-16
 
-<span class="c"># Apply (in place via sips)</span>
-/stx-image <span class="o">--folder</span> public <span class="o">--apply</span>
+<span class="c"># Last week, per day</span>
+/stx-report <span class="o">--days</span> 7
 
-<span class="c"># Also delete unused</span>
-/stx-image <span class="o">--apply --delete-unused</span></pre>
+<span class="c"># Machine-readable</span>
+/stx-report <span class="o">--json</span></pre>
 
-          <h4>Thresholds</h4>
+          <h4>Persistent store (in the stx-workforce folder)</h4>
           <table class="deftbl">
-            <thead><tr><th>Threshold</th><th>Default</th><th>Why</th></tr></thead>
+            <thead><tr><th>Piece</th><th>Role</th></tr></thead>
             <tbody>
-              <tr><td class="k">File size</td><td>500 KB</td><td>Claude Vision resizes large images; bytes beyond this are wasted</td></tr>
-              <tr><td class="k">Longest edge</td><td>1568 px</td><td>Matches Claude's internal pre-processing cap</td></tr>
-              <tr><td class="k">Logo/icon target</td><td>512 px</td><td>Always rendered small</td></tr>
-              <tr><td class="k">SVG flagged at</td><td>100 KB</td><td>Usually embedded rasters — recommend SVGO</td></tr>
+              <tr><td class="k"><code>workspaces.json</code></td><td>stx-workforce's config: workspaces, panes, folders (read-only here)</td></tr>
+              <tr><td class="k"><code>workspaces-stat.jsonl</code></td><td>One line per Claude request: day, workspace id, pane, repo, worktree, branch, session, model, subagent, tokens</td></tr>
+              <tr><td class="k">Chief of Staff</td><td>Its own sessions are recorded under workspace id <code>COS</code></td></tr>
             </tbody>
           </table>
+
+          <div class="callout callout-teal">Cache reads are usually 90%+ of the total — the report shows input, cache write, cache read and output separately so the headline isn't mistaken for fresh input.</div>
+        </div>
+      </details>
+
+      <details class="skill" id="sk-stx-connect-workforce">
+        <summary>
+          <span class="ico">W</span>
+          <span class="nm">/stx-connect-workforce<span class="one">Save the stx-workforce folder as <code>workforceHome</code> in the per-user settings, so /stx-report can group by workspace and keep history.</span></span>
+          <span class="type type-any">any-bound</span>
+          <span class="ver">v1.12</span>
+          <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="body">
+          <p>Walks up from the current folder (and checks <code>~/stx-workforce</code>) for stx-workforce's <code>workspaces.json</code>, or takes an explicit path. Connects only when exactly one is found — with several, it lists them and asks. Saves to <code>~/.claude/stx-skill-settings.json</code> (per user, never committed) and backfills <code>workspaces-stat.jsonl</code> from the transcripts still on disk.</p>
+
+          <div class="blocks">
+            <div class="block use"><div class="lbl">Use when</div><ul>
+              <li><code>/stx-report</code> says it is not connected</li>
+              <li>The stx-workforce folder moved</li>
+            </ul></div>
+            <div class="block dontuse"><div class="lbl">Don't use when</div><ul>
+              <li>No stx-workforce on this host — <code>/stx-report</code> still works, grouped by repo</li>
+            </ul></div>
+          </div>
+
+          <h4>Invocations</h4>
+          <pre><span class="c"># Search from here</span>
+/stx-connect-workforce
+
+<span class="c"># Explicit folder</span>
+/stx-connect-workforce ~/stx-workforce
+
+<span class="c"># Check / remove</span>
+/stx-connect-workforce <span class="o">--show</span> · <span class="o">--clear</span></pre>
+
+          <h4>Setting</h4>
+          <p><code>workforceHome</code> in <code>~/.claude/stx-skill-settings.json</code> — the folder holding <code>workspaces.json</code>, <code>workspaces-stat.jsonl</code> and <code>cos</code>. Not to be confused with stx-workforce's own <code>workforceBaseFolder</code>, the parent of every workspace.</p>
         </div>
       </details>
 
@@ -2029,7 +2070,7 @@
           <span class="ico">M</span>
           <span class="nm">/stx-magazine-report<span class="one">Magazine-style single-file HTML deliverable from any analytical source. Cover, chapters, severity meters, click-to-expand detail library, four editorial palettes.</span></span>
           <span class="type type-any">any-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -2079,7 +2120,7 @@
           <span class="ico">H</span>
           <span class="nm">/stx-help<span class="one">Terse text-mode help. Lists every skill grouped by type with one-liners. Ends with a pointer to /stx-help-html.</span></span>
           <span class="type type-any">any-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -2098,7 +2139,7 @@
           <span class="ico">D</span>
           <span class="nm">/stx-help-html<span class="one">Open this walkthrough doc in your default browser. Visual: diagrams, expandable catalog, examples.</span></span>
           <span class="type type-any">any-bound</span>
-          <span class="ver">v1.11</span>
+          <span class="ver">v1.12</span>
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="body">
@@ -2189,7 +2230,16 @@
         <strong>Settings pre-fill, they don't bypass.</strong> Skills still run their interview — settings change the default answer, not whether the question fires.
       </div>
 
-      <h4>Worktrees see a snapshot</h4>
+      <h4>Per-user settings · <code>~/.claude/stx-skill-settings.json</code></h4>
+<p>Values that are specific to one machine — paths — live in a second, per-user file in your home folder, never in a repo. It is not checked in and the installer never touches it.</p>
+<table class="deftbl">
+<thead><tr><th>Key</th><th>Type</th><th>Set by</th><th>Affects</th></tr></thead>
+<tbody>
+<tr><td class="k">workforceHome</td><td class="t">path</td><td><code>/stx-connect-workforce</code></td><td>The stx-workforce folder (holds <code>workspaces.json</code>, <code>workspaces-stat.jsonl</code>, <code>cos</code>). When set, <code>/stx-report</code>, <code>/stx-worktree-report</code> and <code>/stx-pr-merge</code> sync Claude usage into <code>workspaces-stat.jsonl</code> and group it by workspace. Not stx-workforce's own <code>workforceBaseFolder</code> (the parent of every workspace).</td></tr>
+</tbody>
+</table>
+
+<h4>Worktrees see a snapshot</h4>
       <p>The settings file is <strong>copied</strong> into the worktree at creation (not symlinked). Edits to main's file don't propagate to a worktree already in flight — intentional, the wave runs with the settings it was started with.</p>
     </section>
 
@@ -2290,7 +2340,7 @@
 
 <footer class="colophon">
   <div class="wrap">
-    <strong>STX Skills <span class="pkg-version">v1.11.4</span></strong> · Walkthrough &amp; Reference ·
+    <strong>STX Skills <span class="pkg-version">v1.12.0</span></strong> · Walkthrough &amp; Reference ·
     open with <code>/stx-help-html</code> · text-mode with <code>/stx-help</code>
   </div>
 </footer>

@@ -1,0 +1,37 @@
+{
+  "$schema": "../catalog.schema.json",
+  "name": "stx-connect-workforce",
+  "slash": "/stx-connect-workforce",
+  "version": "1.12.0",
+  "zone": "any",
+  "icon": "W",
+  "terminal": {
+    "group": "ANY-BOUND",
+    "lines": [
+      "Point stx-skills at the stx-workforce folder (sets workforceHome)"
+    ]
+  },
+  "card": {
+    "summary": "Save the stx-workforce folder as <code>workforceHome</code> in the per-user settings, so /stx-report can group by workspace and keep history.",
+    "paragraph": "Walks up from the current folder (and checks <code>~/stx-workforce</code>) for stx-workforce's <code>workspaces.json</code>, or takes an explicit path. Connects only when exactly one is found — with several, it lists them and asks. Saves to <code>~/.claude/stx-skill-settings.json</code> (per user, never committed) and backfills <code>workspaces-stat.jsonl</code> from the transcripts still on disk.",
+    "use_when": [
+      "<code>/stx-report</code> says it is not connected",
+      "The stx-workforce folder moved"
+    ],
+    "dontuse_when": [
+      "No stx-workforce on this host — <code>/stx-report</code> still works, grouped by repo"
+    ],
+    "invocations": [
+      { "comment": "Search from here", "cmd": "/stx-connect-workforce" },
+      { "comment": "Explicit folder", "cmd": "/stx-connect-workforce ~/stx-workforce" },
+      { "comment": "Check / remove", "cmd": "/stx-connect-workforce <o>--show</o> · <o>--clear</o>" }
+    ],
+    "extras": [
+      {
+        "kind": "paragraph",
+        "title": "Setting",
+        "html": "<code>workforceHome</code> in <code>~/.claude/stx-skill-settings.json</code> — the folder holding <code>workspaces.json</code>, <code>workspaces-stat.jsonl</code> and <code>cos</code>. Not to be confused with stx-workforce's own <code>workforceBaseFolder</code>, the parent of every workspace."
+      }
+    ]
+  }
+}

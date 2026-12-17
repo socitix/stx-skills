@@ -16,6 +16,7 @@
 import { execSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { formatTokens, loadUsage, WorktreeSpend, worktreeSpend } from '../lib/usage';
 
 // =============================================================================
 // ANSI Colors
@@ -50,6 +51,7 @@ interface Options {
   worktree: string;
   base?: string;
   pretty: boolean;
+  noSpend: boolean;
   help: boolean;
 }
 
@@ -57,6 +59,7 @@ function parseArgs(args: string[]): Options {
   const opts: Options = {
     worktree: process.cwd(),
     pretty: false,
+    noSpend: false,
     help: false,
   };
   for (let i = 0; i < args.length; i++) {
@@ -74,6 +77,9 @@ function parseArgs(args: string[]): Options {
         break;
       case '--pretty':
         opts.pretty = true;
+        break;
+      case '--no-spend':
+        opts.noSpend = true;
         break;
       default:
         // First positional → worktree path
@@ -97,6 +103,7 @@ function showHelp(): void {
   console.log('  --worktree <path>    Worktree to analyse (default: cwd)');
   console.log('  --base <branch>      Diff base (default: main, falls back to master)');
   console.log('  --pretty             Human-readable summary (default: JSON)');
+  console.log('  --no-spend           Skip the Claude token spend lookup');
   console.log('  -h, --help           Show this help');
   console.log('');
   console.log(c.bold('EXAMPLES'));
@@ -171,6 +178,10 @@ interface WorktreeContext {
   diffStat: string;
   totals: { additions: number; deletions: number; files: number };
   status: string;
+  /** Claude tokens spent on this worktree (cwd inside it, or its branch in the main checkout). */
+  spend: WorktreeSpend | null;
+  /** Set when spend comes from transcripts only (not connected) or could not be computed. */
+  spendNotice: string | null;
 }
 
 function gatherContext(opts: Options): WorktreeContext {
@@ -189,6 +200,8 @@ function gatherContext(opts: Options): WorktreeContext {
     diffStat: '',
     totals: { additions: 0, deletions: 0, files: 0 },
     status: '',
+    spend: null,
+    spendNotice: null,
   };
 
   if (!ctx.isGitRepo) return ctx;
@@ -286,6 +299,22 @@ function gatherContext(opts: Options): WorktreeContext {
     }
   }
 
+  // Spend: synced into workspaces-stat.jsonl first when stx-workforce is connected.
+  if (!opts.noSpend) {
+    try {
+      const loaded = loadUsage();
+      ctx.spend = worktreeSpend(loaded.rows, worktree, ctx.branch || null, loaded.source);
+      if (loaded.notice === 'not-connected') {
+        ctx.spendNotice =
+          'Not connected to stx-workforce: spend read from Claude Code transcripts (last ~30 days only). Run /stx-connect-workforce to keep it.';
+      } else if (loaded.notice) {
+        ctx.spendNotice = loaded.notice;
+      }
+    } catch (err) {
+      ctx.spendNotice = `Spend unavailable: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+
   return ctx;
 }
 
@@ -356,6 +385,16 @@ function renderPretty(ctx: WorktreeContext): void {
   } else {
     console.log(c.dim('No file changes detected.'));
   }
+  if (ctx.spend) {
+    const s = ctx.spend;
+    console.log('');
+    console.log(
+      c.bold('Spend:     ') +
+        `${formatTokens(s.tokens.total)} tokens · ${s.requests} requests · ${s.sessions} session(s) · ${s.subagents} subagent(s)` +
+        c.dim(` (out ${formatTokens(s.tokens.output)}, cache read ${formatTokens(s.tokens.cache_read)}; ${s.source})`),
+    );
+  }
+  if (ctx.spendNotice) console.log(c.warn(ctx.spendNotice));
   console.log('');
 }
 

@@ -19,7 +19,6 @@
 
 import { execSync } from 'child_process';
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import * as readline from 'readline';
 
@@ -37,6 +36,7 @@ import {
   runBump,
   versionAlreadyTagged,
 } from '../lib/version-bump';
+import { formatTokens, loadUsage, worktreeSpend } from '../lib/usage';
 
 // =============================================================================
 // ANSI Colors
@@ -379,18 +379,12 @@ function getStatus(): GitFile[] {
 //
 // At close-out we record what a /stx-feature wave actually cost: total tokens
 // (orchestrator sessions + every subagent) and wall-clock time. Claude Code
-// writes every turn's usage to disk under ~/.claude/projects/<encoded-cwd>/, so
-// this is a pure reader — no model instrumentation. Because each wave owns its
-// own worktree (global worktree rule), that one project directory is exactly
-// this wave's spend, which is what makes the sum unambiguous.
-
-interface UsageTokens {
-  input: number;
-  cache_creation: number;
-  cache_read: number;
-  output: number;
-  total: number;
-}
+// writes every request's usage into its transcripts, so this is a pure reader
+// (lib/usage): requests are deduplicated by message id + request id and
+// attributed by each line's own cwd/branch — the transcript folder is named after
+// the cwd a session STARTED in, which is usually the main checkout, not the
+// worktree. When stx-workforce is connected the transcripts are synced into
+// workspaces-stat.jsonl first, so the wave's spend is also in the persistent store.
 
 interface UsageBlock {
   computed_at: string;
@@ -398,103 +392,13 @@ interface UsageBlock {
   ended_at: string;
   wall_clock_seconds: number | null;
   wall_clock_human: string | null;
-  tokens: UsageTokens;
+  tokens: { input: number; cache_creation: number; cache_read: number; output: number; total: number };
+  n_requests: number;
   n_sessions: number;
   n_subagents: number;
+  by_model: Record<string, number>;
+  source: 'workspaces-stat' | 'transcripts';
   notes?: string;
-}
-
-/**
- * Encode an absolute cwd into the ~/.claude/projects directory name Claude Code
- * uses: every `/` and `.` becomes `-`. e.g. `/a/b/.claude/wt/x` →
- * `-a-b--claude-wt-x` (the `/.claude/` segment yields `--claude-`).
- */
-function encodeProjectDir(absPath: string): string {
-  return absPath.replace(/[/.]/g, '-');
-}
-
-/** Sum the four token fields off one transcript line's usage into `tokens`. */
-function accumulateUsageLine(usage: Record<string, unknown>, tokens: UsageTokens): void {
-  tokens.input += (usage.input_tokens as number) || 0;
-  tokens.cache_creation += (usage.cache_creation_input_tokens as number) || 0;
-  tokens.cache_read += (usage.cache_read_input_tokens as number) || 0;
-  tokens.output += (usage.output_tokens as number) || 0;
-}
-
-/**
- * Read one .jsonl transcript and fold every `type:"assistant"` line's
- * `message.usage` into `tokens`, skipping lines whose `uuid` was already seen
- * (resumed/compacted sessions repeat lines — dedup keeps the sum honest).
- */
-function sumTranscriptFile(file: string, tokens: UsageTokens, seenUuids: Set<string>): void {
-  let content: string;
-  try {
-    content = fs.readFileSync(file, 'utf8');
-  } catch {
-    return; // unreadable file — skip, never throw (best-effort contract)
-  }
-  for (const line of content.split('\n')) {
-    if (!line.trim()) continue;
-    let obj: { type?: string; uuid?: string; message?: { usage?: Record<string, unknown> } };
-    try {
-      obj = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (obj.type !== 'assistant') continue;
-    const usage = obj.message?.usage;
-    if (!usage) continue;
-    if (obj.uuid) {
-      if (seenUuids.has(obj.uuid)) continue;
-      seenUuids.add(obj.uuid);
-    }
-    accumulateUsageLine(usage, tokens);
-  }
-}
-
-interface ProjectDirTotals {
-  tokens: UsageTokens;
-  nSessions: number;
-  nSubagents: number;
-}
-
-/**
- * Sum usage across an entire ~/.claude/projects/<encoded> directory:
- * every top-level `.jsonl` (orchestrator sessions) plus every `.jsonl` inside
- * each session's `subagents/` folder (the wave's subagents — usually the bulk).
- */
-function sumProjectDir(projectDir: string): ProjectDirTotals {
-  const tokens: UsageTokens = { input: 0, cache_creation: 0, cache_read: 0, output: 0, total: 0 };
-  const seenUuids = new Set<string>();
-  let nSessions = 0;
-  let nSubagents = 0;
-
-  if (!fs.existsSync(projectDir)) {
-    return { tokens, nSessions, nSubagents };
-  }
-
-  const files: string[] = [];
-  for (const entry of fs.readdirSync(projectDir, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith('.jsonl')) {
-      files.push(path.join(projectDir, entry.name));
-      nSessions++;
-    } else if (entry.isDirectory()) {
-      const subagentsDir = path.join(projectDir, entry.name, 'subagents');
-      if (!fs.existsSync(subagentsDir)) continue;
-      for (const sub of fs.readdirSync(subagentsDir)) {
-        if (sub.endsWith('.jsonl')) {
-          files.push(path.join(subagentsDir, sub));
-          nSubagents++;
-        }
-      }
-    }
-  }
-
-  for (const f of files) {
-    sumTranscriptFile(f, tokens, seenUuids);
-  }
-  tokens.total = tokens.input + tokens.cache_creation + tokens.cache_read + tokens.output;
-  return { tokens, nSessions, nSubagents };
 }
 
 /**
@@ -542,13 +446,6 @@ function humanDuration(totalSeconds: number): string {
   return parts.join(' ');
 }
 
-/** Format a token count as e.g. "4.18M" / "0.42M" / "12.3K". */
-function formatTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(n);
-}
-
 /**
  * Best-effort: record this wave's token + time usage into its wave-state.json.
  * NEVER throws — any failure prints one warning line and returns, so a logging
@@ -567,8 +464,17 @@ function logWaveUsage(worktreePath: string, branch: string, explicitWaveState?: 
       usage?: UsageBlock;
     } & Record<string, unknown>;
 
-    const projectDir = path.join(os.homedir(), '.claude', 'projects', encodeProjectDir(path.resolve(worktreePath)));
-    const { tokens, nSessions, nSubagents } = sumProjectDir(projectDir);
+    const loaded = loadUsage();
+    const spend = worktreeSpend(loaded.rows, worktreePath, branch, loaded.source);
+    const tokens = {
+      input: spend.tokens.input,
+      cache_creation: spend.tokens.cache_write,
+      cache_read: spend.tokens.cache_read,
+      output: spend.tokens.output,
+      total: spend.tokens.total,
+    };
+    const nSessions = spend.sessions;
+    const nSubagents = spend.subagents;
 
     const now = new Date();
     const startedAt = ws.started_at ?? null;
@@ -584,7 +490,8 @@ function logWaveUsage(worktreePath: string, branch: string, explicitWaveState?: 
 
     const noteFlags: string[] = [];
     if (!startedAt || wallSeconds === null) noteFlags.push('no-started-at');
-    if (tokens.total === 0) noteFlags.push('no-transcripts-found');
+    if (tokens.total === 0) noteFlags.push('no-requests-found');
+    if (loaded.source === 'transcripts') noteFlags.push('not-connected-to-stx-workforce');
 
     const usage: UsageBlock = {
       computed_at: now.toISOString(),
@@ -593,8 +500,11 @@ function logWaveUsage(worktreePath: string, branch: string, explicitWaveState?: 
       wall_clock_seconds: wallSeconds,
       wall_clock_human: wallHuman,
       tokens,
+      n_requests: spend.requests,
       n_sessions: nSessions,
       n_subagents: nSubagents,
+      by_model: spend.by_model,
+      source: spend.source,
     };
     if (noteFlags.length) usage.notes = noteFlags.join('; ');
 

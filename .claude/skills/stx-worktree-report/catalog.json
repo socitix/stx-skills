@@ -2,7 +2,7 @@
   "$schema": "../catalog.schema.json",
   "name": "stx-worktree-report",
   "slash": "/stx-worktree-report",
-  "version": "1.11.4",
+  "version": "1.12.0",
   "zone": "worktree",
   "icon": "R",
   "terminal": {
@@ -12,8 +12,8 @@
     ]
   },
   "card": {
-    "summary": "Single-file HTML report of worktree changes. Exec summary, approach table, Mermaid diagrams, per-file diffs, test results.",
-    "paragraph": "Self-contained <code>*.html</code> under <code>docs/</code> documenting a worktree's changes. Same shape every time: stats, status pills, approach trade-off table, two Mermaid diagrams, per-file diffs, test output, deferred caveats.",
+    "summary": "Single-file HTML report of worktree changes. Exec summary, approach table, Mermaid diagrams, per-file diffs, test results, Claude spend.",
+    "paragraph": "Self-contained <code>*.html</code> under <code>docs/</code> documenting a worktree's changes. Same shape every time: stats, status pills, approach trade-off table, two Mermaid diagrams, per-file diffs, test output, the worktree's Claude token spend (from <code>workspaces-stat.jsonl</code> when connected via <code>/stx-connect-workforce</code>), deferred caveats.",
     "use_when": [
       "Worktree finished, want a shareable artifact",
       "Capture <em>why</em>, not just <em>what</em>",
@@ -41,6 +41,7 @@
           "Two Mermaid diagrams (flowchart + sequence)",
           "Files table + per-file detail with informative hunks",
           "Test results (trimmed runner output)",
+          "Claude spend — tokens, requests, sessions, subagents, by model",
           "Deferred caveats",
           "Out of scope"
         ]
