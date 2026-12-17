@@ -37,11 +37,24 @@ project state. Safe to run on `main` or inside any worktree.
 
 ## How it works
 
-The skill runs a single shell command via Bash:
+The skill runs a single shell snippet via Bash. It picks the platform's
+"open with default app" launcher and hands it the file:
 
 ```bash
-open .claude/skills/stx-help-html/help.html
+f=.claude/skills/stx-help-html/help.html
+case "$(uname -s)" in
+  Darwin)               open "$f" ;;
+  Linux)                xdg-open "$f" >/dev/null 2>&1 ;;
+  MINGW*|MSYS*|CYGWIN*) start "" "$f" ;;
+  *)                    exit 2 ;;
+esac
 ```
+
+| Platform | Launcher |
+|---|---|
+| macOS | `open` |
+| Linux (incl. WSL with `xdg-utils`) | `xdg-open` |
+| Windows (Git Bash / MSYS / Cygwin) | `start ""` |
 
 That's all. The HTML is self-contained (web fonts via CDN, but the page
 is fully usable offline if fonts fail to load). No flags, no arguments,
@@ -72,16 +85,22 @@ That's the entire surface. No options.
 When the slash command fires, do the following in order:
 
 1. Confirm the file exists at `.claude/skills/stx-help-html/help.html`
-   (relative to the project root). If not, surface an error and
+   (relative to the project root). If it isn't there, check the skill's
+   own base directory (user-level installs live under
+   `~/.claude/skills/stx-help-html/`, Cursor installs under
+   `.cursor/skills/stx-help-html/`). If none exists, surface an error and
    recommend re-running the installer.
-2. Run `open .claude/skills/stx-help-html/help.html` via Bash.
-3. Output a single confirming line: "Opened the STX Skills walkthrough
-   in your default browser." No further commentary.
+2. Run the launcher snippet from "How it works" via Bash, with `f` set to
+   the path found in step 1. Don't ask first — just launch it.
+3. If the launcher succeeded, output a single confirming line: "Opened
+   the STX Skills walkthrough in your default browser." No further
+   commentary.
 
-If the user is on Linux (where `open` is `xdg-open`) or the platform
-isn't macOS, fall back to printing the absolute path and recommending
-they open it manually. Do not try to detect a browser — the user can
-copy-paste the path.
+Fallback: if the platform is unrecognised, or the launcher is missing or
+exits non-zero (e.g. a headless Linux box without `xdg-open`), print the
+absolute path and the published URL
+(https://socitix.github.io/stx-skills/) and recommend opening it
+manually. Do not try to detect or invoke a specific browser.
 
 ## See also
 

@@ -31,12 +31,14 @@ We considered three options:
 
 | Option | Pros | Cons |
 |---|---|---|
-| `open` in default browser (chosen) | Simplest UX; works on macOS; user sees full styling | Linux needs `xdg-open` fallback |
+| Platform launcher in default browser (chosen) | Simplest UX; user sees full styling | Needs a per-OS launcher (`open` / `xdg-open` / `start`) |
 | Print path, let user click | Zero magic | Friction; many terminals don't make file paths clickable |
 | Embed in terminal via ANSI / images | Cute | Wildly inconsistent renderer support |
 
-`open` won because it's the lowest-friction path on macOS (which the
-user's setup is) and the Linux fallback is a single conditional.
+The platform launcher won because it's the lowest-friction path: one
+`uname` switch picks `open` (macOS), `xdg-open` (Linux) or `start`
+(Windows Git Bash), and printing the path is only the last-resort
+fallback when no launcher is available.
 
 ## Why no `--print` or `--text` flags
 

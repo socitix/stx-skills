@@ -13,7 +13,7 @@
   },
   "card": {
     "summary": "Open this walkthrough doc in your default browser. Visual: diagrams, expandable catalog, examples.",
-    "paragraph": "Thin shell-out. Runs <code>open .claude/skills/stx-help-html/help.html</code> (or the Cursor copy at <code>.cursor/skills/stx-help-html/help.html</code> when installed with <code>--cursor</code>). The HTML you're reading right now is that file — shipped with the skill, refreshed on every installer run.",
+    "paragraph": "Thin shell-out. Opens <code>.claude/skills/stx-help-html/help.html</code> with the platform launcher — <code>open</code> on macOS, <code>xdg-open</code> on Linux, <code>start</code> on Windows (Git Bash) (or the Cursor copy at <code>.cursor/skills/stx-help-html/help.html</code> when installed with <code>--cursor</code>). The HTML you're reading right now is that file — shipped with the skill, refreshed on every installer run.",
     "invocations": [
       { "cmd": "/stx-help-html" }
     ],
