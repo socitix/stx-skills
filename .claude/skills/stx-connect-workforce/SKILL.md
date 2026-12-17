@@ -1,7 +1,7 @@
 ---
 name: stx-connect-workforce
 description: Connect stx-skills to an stx-workforce folder by saving its path as workforceHome in the per-user settings file (~/.claude/stx-skill-settings.json). Walks up from the current folder looking for stx-workforce's workspaces.json, or takes an explicit path; refuses to guess when several are found. After connecting, backfills workspaces-stat.jsonl from Claude Code's transcripts. Use when /stx-report says it is not connected, or when the user wants usage grouped by workspace.
-version: 1.11.4
+version: 1.12.0
 author: STX
 zone: any
 ---

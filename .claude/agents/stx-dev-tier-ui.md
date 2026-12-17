@@ -1,7 +1,7 @@
 ---
 name: stx-dev-tier-ui
 description: UI-tier Dev prelude for /stx-feature waves. Overrides stx-dev-base with rules for React + Tailwind + shadcn, a11y, mobile-first responsive, graceful form validation, destructive-action confirmations, and browser verification. Spawned when task.tier == "ui".
-version: 1.11.4
+version: 1.12.0
 author: STX
 role: dev-tier
 tier: ui

@@ -1,7 +1,7 @@
 ---
 name: stx-report
 description: Report total Claude token usage for the day (or a range of days) across every workspace — total, input / cache-write / cache-read / output split, by model, and by workspace → pane / worktree, with the subagent share. Reads Claude Code's own transcripts and, when connected to stx-workforce, keeps them in workspaces-stat.jsonl next to workspaces.json so history outlives transcript pruning. Use when the user asks how many tokens were used today, what a workspace or pane spent, or for a daily usage report.
-version: 1.11.4
+version: 1.12.0
 author: STX
 zone: any
 ---
