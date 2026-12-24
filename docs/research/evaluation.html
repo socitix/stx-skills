@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coordinator Gap Analysis — stx-skills vs Hub-and-Spoke Orchestration</title>
+<style>
+  :root{
+    --ink:#15130f; --paper:#f6f1e7; --paper2:#efe7d6; --card:#fbf8f1;
+    --accent:#c0392b; --accent2:#1f6f5c; --gold:#b8860b;
+    --muted:#6b6358; --line:#d9cfbb;
+    --green:#1f7a4d; --amber:#a8740a; --red:#b13525; --grey:#8a8275;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 26px}
+  h1,h2,h3,h4,.kicker,.nameplate,.stat-num,.stat-lbl,.dek,.byline,th,.pill,.toc,nav{font-family:"Helvetica Neue",Arial,sans-serif}
+  code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.86em;background:var(--paper2);padding:1px 5px;border-radius:3px}
+  a{color:var(--accent2)}
+
+  /* cover */
+  .cover{background:linear-gradient(160deg,#1b1813 0%,#2a241b 55%,#3a2f1f 100%);color:#f6f1e7;padding:50px 0 42px;border-bottom:6px double var(--gold)}
+  .nameplate{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:#cdbf9c;border-bottom:1px solid #5a4d35;padding-bottom:12px;margin-bottom:30px;flex-wrap:wrap;gap:8px}
+  .masthead{font-family:"Iowan Old Style",Georgia,serif;font-size:56px;line-height:1.04;font-weight:700;margin:0;color:#f8f3e8}
+  .masthead .em{color:var(--gold);font-style:italic}
+  .dek{margin-top:18px;font-size:18.5px;color:#e2d6bd;max-width:760px;font-weight:300}
+  .byline{margin-top:24px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:#b6a883;display:flex;gap:22px;flex-wrap:wrap}
+  .byline b{color:#f0e6cd;font-weight:600}
+
+  .verdict{background:var(--accent2);color:#eafff6;padding:18px 26px;font-family:"Helvetica Neue",Arial,sans-serif;text-align:center;font-size:15px}
+  .verdict b{border-bottom:2px solid rgba(255,255,255,.4)}
+
+  nav.toc{background:var(--paper2);border-bottom:1px solid var(--line);font-size:13px;padding:12px 0;position:sticky;top:0;z-index:5}
+  nav.toc .wrap{display:flex;gap:18px;flex-wrap:wrap}
+  nav.toc a{color:var(--ink);text-decoration:none;opacity:.75}
+  nav.toc a:hover{opacity:1;color:var(--accent)}
+
+  section{padding:42px 0;border-bottom:1px solid var(--line)}
+  .kicker{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:8px}
+  h2{font-size:30px;line-height:1.15;margin:0 0 14px}
+  h3{font-size:19px;margin:28px 0 8px}
+  p.lede{font-size:18px;max-width:820px}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--grey);padding:16px}
+  .stat.g{border-top-color:var(--green)} .stat.a{border-top-color:var(--amber)} .stat.r{border-top-color:var(--red)}
+  .stat-num{font-size:34px;font-weight:700;line-height:1}
+  .stat-lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+
+  /* tables */
+  .tbl{width:100%;border-collapse:collapse;font-size:14.5px;margin:16px 0;background:var(--card)}
+  .tbl th{background:#2a241b;color:#f0e6cd;text-align:left;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;padding:9px 10px;vertical-align:bottom}
+  .tbl td{border-top:1px solid var(--line);padding:10px;vertical-align:top}
+  .tbl tr.grp td{background:var(--paper2);font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .tbl td.id{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700;color:var(--muted);white-space:nowrap}
+  .tbl .ev{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+  .scroll{overflow-x:auto}
+
+  .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+  .pill.g{background:var(--green)} .pill.a{background:var(--amber)} .pill.r{background:var(--red)} .pill.n{background:var(--grey)}
+  .pill.hi{background:var(--red)} .pill.md{background:var(--amber)} .pill.lo{background:var(--grey)}
+
+  /* gap cards */
+  .gap{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--amber);padding:18px 20px;margin:16px 0}
+  .gap.hi{border-left-color:var(--red)} .gap.lo{border-left-color:var(--grey)}
+  .gap h4{margin:0 0 6px;font-size:17px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .gap .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px;font-size:15px}
+  .gap .cols div>b{font-family:"Helvetica Neue",Arial,sans-serif;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+  @media (max-width:760px){.gap .cols{grid-template-columns:1fr}.masthead{font-size:40px}}
+
+  .callout{background:#fff8e6;border:1px solid #e7d3a1;padding:14px 18px;margin:18px 0;font-size:15.5px}
+  .callout.note{background:#eef6f2;border-color:#b9d8c9}
+  ul.tight li{margin:4px 0}
+
+  /* diagram */
+  .flow{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+  @media (max-width:760px){.flow{grid-template-columns:1fr}}
+  .flow>div{min-width:0}
+  .cover code{background:rgba(255,255,255,.12);color:#f0e6cd}
+  .flow pre{background:#1f1b15;color:#efe5cf;padding:16px;font-size:12.5px;line-height:1.45;overflow-x:auto;margin:0;border-radius:3px}
+  .flow h4{margin:0 0 6px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+  .score{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:15px;white-space:nowrap}
+  .score.r{color:var(--red)} .score.a{color:var(--amber)} .score.g{color:var(--green)}
+  .bar{display:block;width:64px;height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%}
+  .gap{scroll-margin-top:60px}
+  footer{padding:34px 0 60px;font-size:13.5px;color:var(--muted)}
+  footer li{margin:3px 0}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="wrap">
+    <div class="nameplate"><span>stx-skills · Research</span><span>Gap Analysis · December 2026</span></div>
+    <h1 class="masthead">The hub is sound.<br><span class="em">The spokes don't get the whole brief.</span></h1>
+    <p class="dek">A point-by-point check of <code>/stx-feature</code> and <code>/stx-fix</code> against the CertSafari lesson on coordinator task decomposition, delegation and refinement loops. It ends with a separate study of how multi-agent workflows like these are built today: as Claude Code skills, with the Agent SDK, on the raw Claude API, or on Managed Agents.</p>
+    <div class="byline"><span>Subject <b>stx-skills v1.12.0</b></span><span>Benchmark <b>CCA-F Domain 1 · Lesson 1.2</b></span><span>Dated <b>23 Dec 2026</b></span></div>
+  </div>
+</header>
+
+<div class="verdict">Verdict: <b>of 21 lesson points, 9 are fully met, 10 partly met and 2 not met.</b> The coordinator topology is right. The two biggest gaps are what the Dev brief leaves out and the fixed pipeline that runs for every request. Across 23 specific issues, the average adherence score is <b>3.7/10</b>.</div>
+
+<nav class="toc"><div class="wrap">
+  <a href="#method">Method</a><a href="#scorecard">Scorecard</a><a href="#checkpoints">Exam checkpoints</a><a href="#gaps">Gaps, ranked</a><a href="#scores">Scores</a><a href="#strengths">Keep as-is</a><a href="#study">Independent study</a><a href="#mapping">Concept map</a><a href="#recommend">Recommendation</a><a href="#sources">Sources</a>
+</div></nav>
+
+<!-- ============ METHOD ============ -->
+<section id="method"><div class="wrap">
+  <div class="kicker">01 · Method</div>
+  <h2>What was compared, and against what</h2>
+  <p class="lede">The benchmark is the lesson's four sections plus its seven checkpoint questions. Each lesson claim became one row. Each row was checked against the files that actually drive orchestration. Prose summaries were not used as evidence.</p>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Benchmark (the lesson)</th><th>Subject (this repo)</th></tr>
+    <tr><td>
+      <b>“Coordinator-subagent orchestration: hub-and-spoke routing, selection and refinement”</b>, CertSafari, Claude Certified Architect – Foundations, Domain 1, Lesson 1.2.
+      <ul class="tight">
+        <li>§1 Why every message goes through the coordinator</li>
+        <li>§2 Selecting subagents per query instead of running the full pipeline</li>
+        <li>§3 Partitioning research scope across subagents</li>
+        <li>§4 The coordinator's iterative refinement loop</li>
+        <li>Checkpoints 1–7 (exam-style traps)</li>
+      </ul>
+    </td><td>
+      <ul class="tight">
+        <li><code>.claude/skills/stx-feature/SKILL.md</code>: the wave coordinator (Analyst → Architect → QA → Dev ↔ Reviewer ↔ QA)</li>
+        <li><code>.claude/skills/stx-fix/SKILL.md</code>: the two-agent QA → Coder loop</li>
+        <li><code>.claude/agents/*.md</code>: 10 persona contracts</li>
+        <li><code>src/skills/stx-feature.ts</code>: the deterministic <code>map</code> / <code>brief</code> / <code>validate</code> / <code>render</code> CLI</li>
+        <li><code>.claude/skills/stx-feature/templates/wave-state.schema.json</code></li>
+      </ul>
+    </td></tr>
+  </table></div>
+  <div class="callout note"><b>Caveat on the benchmark.</b> CertSafari is a third-party exam-prep site. Its figures (multi-agent setups using 3–10× the tokens of single-agent ones; early research agents spawning 50 subagents for simple queries) come from Anthropic's engineering posts, which it cites. Where it matters, the independent study in §07 checks claims against first-party docs.</div>
+  <p><b>Rating key:</b> <span class="pill g">Met</span> the behaviour is specified and enforced. <span class="pill a">Partial</span> the intent is there, but there's a hole or it relies on the model remembering. <span class="pill r">Gap</span> missing, or it contradicts the lesson.</p>
+</div></section>
+
+<!-- ============ SCORECARD ============ -->
+<section id="scorecard"><div class="wrap">
+  <div class="kicker">02 · Scorecard</div>
+  <h2>Point by point: lesson vs stx-skills</h2>
+
+  <div class="stats">
+    <div class="stat g"><div class="stat-num">9</div><div class="stat-lbl">Met</div></div>
+    <div class="stat a"><div class="stat-num">10</div><div class="stat-lbl">Partial</div></div>
+    <div class="stat r"><div class="stat-num">2</div><div class="stat-lbl">Gap</div></div>
+    <div class="stat"><div class="stat-num">10</div><div class="stat-lbl">Ranked fixes (§04)</div></div>
+  </div>
+
+  <div class="scroll"><table class="tbl">
+    <tr><th style="width:4%">#</th><th style="width:25%">Lesson says</th><th style="width:37%">stx-skills does</th><th style="width:9%">Rating</th><th style="width:25%">Gap → fix</th></tr>
+
+    <tr class="grp"><td colspan="5">§1 · Every message goes through the coordinator</td></tr>
+    <tr><td class="id">1.1</td><td>Hub-and-spoke: one coordinator splits the task, delegates, collects and combines. Spokes never talk to each other.</td>
+      <td>The skill session is the only router. Personas never address each other: Dev hands back, the orchestrator spawns the Reviewer, and the orchestrator routes the verdict.<span class="ev">stx-feature/SKILL.md:360-379 · stx-reviewer.md “orchestrator reads this verdict and routes”</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+    <tr><td class="id">1.2</td><td>Subagents start fresh. Only the final message comes back. They can't see the user's earlier turns.</td>
+      <td>Stated outright and designed around: “Subagents cannot reach the user.” All interviews run in the orchestrator, and agents return <code>open_questions[]</code> instead of asking.<span class="ev">stx-feature/SKILL.md:143-154 · stx-analyst.md “You CANNOT reach the user”</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+    <tr><td class="id">1.3</td><td>Anything that should shape a spoke, including the user's earlier decisions, must be written into that spoke's delegation prompt.</td>
+      <td>The Analyst gets the full interview transcript. Later roles get <em>briefs</em>, sliced from state. But the Dev and Reviewer briefs leave out <code>task.notes</code>, which is where the Architect is told to record its “stated decisions”. They also leave out the feature's <code>existing_system_impact</code> and per-feature <code>out_of_scope</code>, and no brief carries <code>interviews[]</code>.<span class="ev">stx-architect.md:44 · src/skills/stx-feature.ts:692-725 · wave-state.schema.json task.notes</span></td>
+      <td><span class="pill r">Gap</span></td><td><b>G1.</b> Add <code>notes</code>, a <code>decisions[]</code> list and the feature's out-of-scope to the dev and reviewer briefs.</td></tr>
+    <tr><td class="id">1.4</td><td>Benefit, observability: one place shows every delegation and its result.</td>
+      <td><code>wave-state.json</code> records gates, interviews, verdicts, escalations, suspicious events, persona versions and usage. <code>result.html</code> and the wiki are rendered from it.<span class="ev">stx-feature/SKILL.md:100-137</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+    <tr><td class="id">1.5</td><td>Benefit, consistent error handling: the same checks on every result (e.g. non-empty output). A subagent that hits <code>maxTurns</code> returns partial work, and the coordinator decides whether to resume, re-delegate or proceed.</td>
+      <td>Schema validation runs before every render, and a failure halts the wave. Caps and halt verdicts are uniform. But there's no rule for an empty or truncated hand-back, no <code>maxTurns</code> on any persona, and no “resume vs re-delegate” decision.<span class="ev">stx-feature/SKILL.md:135, 432-448</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G7.</b> Add a hand-back contract check and a partial-output branch.</td></tr>
+    <tr><td class="id">1.6</td><td>Benefit, controlled information flow: each spoke sees only what the coordinator sends, so spokes don't flood each other.</td>
+      <td>Strong on the read side: per-role briefs, “do NOT read the HTML”, one shared codebase map. On the write side, the Analyst, Architect, QA and Reviewer all write straight into the shared <code>wave-state.json</code>, a blackboard the hub doesn't mediate. Parallel Reviewers append to the same file.<span class="ev">stx-feature/SKILL.md:106 “the only file agents write” · stx-reviewer.md:32</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G3.</b> Spokes return JSON. Only the coordinator, through the CLI, writes state.</td></tr>
+    <tr><td class="id">1.7</td><td>Fixes that don't work: resuming the subagent's session, widening tool permissions, editing the system prompt. The only fix is the delegation prompt.</td>
+      <td>The repo uses the right fix for interview answers: the transcript is appended to the prompt. Role boundaries, though, rely only on prompt text. No persona declares <code>tools:</code> or <code>model:</code>, so the “read-only” Reviewer runs with every tool.<span class="ev">.claude/agents/*.md frontmatter</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G4.</b> Declare <code>tools</code> and <code>model</code> in persona frontmatter, and enforce test-file protection with a hook.</td></tr>
+
+    <tr class="grp"><td colspan="5">§2 · Select subagents per query; don't run the full pipeline</td></tr>
+    <tr><td class="id">2.1</td><td>Orchestrator-workers: subtasks are decided at runtime from the input, not fixed in advance.</td>
+      <td>Inside a wave, yes. The Architect decides how many tasks there are, and <code>task.tier</code> picks which Dev overlay is spawned. The phases themselves are fixed: every request runs Analyst → Architect → QA → Dev → Reviewer → QA.<span class="ev">stx-feature/SKILL.md:139-141, 337-344</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G2.</b> Add a triage step, below.</td></tr>
+    <tr><td class="id">2.2</td><td>The coordinator chooses spokes from each subagent's <code>description</code>. A vague description means wrong calls or none.</td>
+      <td>Selection is by explicit table, not by description. Personas are pasted into <code>general-purpose</code> agents. The persona descriptions (“Multi-agent wave Analyst persona…”) also register as subagent types in Claude Code, but nothing says when to use them, which invites stray automatic delegation outside a wave.<span class="ev">stx-feature/SKILL.md:30, 253</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G4.</b> Spawn the registered types by name, and start each description with “Only spawned by /stx-feature…”.</td></tr>
+    <tr><td class="id">2.3</td><td>Anti-pattern: every stage for every input. Multi-agent costs 3–10× the tokens. Fix: a cheap planning call that returns <code>{complexity, required_subagents}</code>.</td>
+      <td>No triage. A one-file, one-tier feature still pays for three planning agents and three gates. The QA “rerun” after each Dev iteration is a whole LLM agent spawned to run a deterministic test command. Skill-level routing does exist (<code>/stx-fix</code> vs <code>/stx-feature</code>, <code>--no-test</code>), but the user has to choose it.<span class="ev">stx-feature/SKILL.md:362-379</span></td>
+      <td><span class="pill r">Gap</span></td><td><b>G2.</b> Add a triage step and a “lite wave” path. <b>G6.</b> The orchestrator runs the test command itself.</td></tr>
+    <tr><td class="id">2.4</td><td>Rejected shortcuts: running everything in parallel (still pays for every spoke), or removing the coordinator.</td>
+      <td>Neither is done. Parallelism is limited to independent Dev tasks (cap 3) and the coordinator is never bypassed.<span class="ev">stx-feature/SKILL.md:332-335</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+
+    <tr class="grp"><td colspan="5">§3 · Partition scope across subagents</td></tr>
+    <tr><td class="id">3.1</td><td>Each spoke gets a distinct slice, so no two search the same ground.</td>
+      <td>Each task carries <code>scope_paths</code>. Two tasks run in parallel only if their scope paths don't overlap. One tier per task (“If a task crosses two tiers, split it”).<span class="ev">stx-feature/SKILL.md:332-335 · stx-architect.md Etiquette</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+    <tr><td class="id">3.2</td><td>Completeness: together the facets cover the whole question. A missing facet is a <em>coverage</em> failure, which synthesis can't repair.</td>
+      <td>Every task maps 1:1 to a test, but nothing maps each <em>acceptance criterion</em> to a task. A feature with four criteria and tasks covering three passes validation, and the Reviewer only judges the one task in front of it.<span class="ev">wave-state.schema.json: features[].acceptance_criteria is string[], with no link from tasks</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G5.</b> Add <code>task.covers: ["F1.AC2"]</code> and have <code>validate</code> fail on any criterion no task covers.</td></tr>
+    <tr><td class="id">3.3</td><td>Non-overlap is checked explicitly.</td>
+      <td>Checked by the scheduler before it allows parallel tasks. Scope drift is logged to <code>suspicious[]</code> and judged by the Reviewer.<span class="ev">stx-reviewer.md “Scope concerns”</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+    <tr><td class="id">3.4</td><td>Many narrow subtasks isn't automatically more thorough.</td>
+      <td>The Architect is told to keep scope narrow, but nothing pushes back on over-splitting. There's no rule like “prefer the fewest tasks that cover the criteria”.</td>
+      <td><span class="pill a">Partial</span></td><td>Fold into G2 and G5. Triage sets a task budget and coverage justifies each task.</td></tr>
+
+    <tr class="grp"><td colspan="5">§4 · Iterative refinement loop</td></tr>
+    <tr><td class="id">4.1</td><td>Synthesis is the start, not the end. Find the gaps, send targeted queries, synthesize again.</td>
+      <td>Per task, yes: Dev → Reviewer (gaps as <code>concerns[]</code>) → targeted re-delegation → QA. At wave level the loop stops at “all tasks green”. Nothing re-checks the finished whole against <code>initial_request</code> and every acceptance criterion.<span class="ev">stx-feature/SKILL.md:402-405</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G6.</b> Add a wave-level coverage pass before <code>result.html</code>.</td></tr>
+    <tr><td class="id">4.2</td><td>A change of strategy when the loop stalls.</td>
+      <td>The soft cap (3) escalates to the Architect, who can re-tier, re-scope or split the task. The change is recorded as a Revision card, and the original is never overwritten.<span class="ev">stx-feature/SKILL.md:396</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+    <tr><td class="id">4.3</td><td>Each spoke stays in its role. The synthesizer doesn't go searching. Gaps go back to the right spoke.</td>
+      <td>Enforced in the contracts. The Reviewer doesn't edit or rerun, QA alone owns tests, the Dev can't touch tests, and the Architect is the only one who redesigns.<span class="ev">stx-reviewer.md “What you are NOT” · stx-qa.md</span></td>
+      <td><span class="pill g">Met</span></td><td>—</td></tr>
+    <tr><td class="id">4.4</td><td>Stopping: an explicit test for enough coverage, backed by a hard cap, <code>maxTurns</code> per subagent and a total budget for the session.</td>
+      <td>An explicit stop test (Reviewer approved and QA green), a soft cap of 3 and a hard cap of 5 per task, and a ceiling of 3 suspicious events. There's no per-agent turn cap and no token or dollar budget for the wave. <code>/stx-report</code> and <code>usage</code> observe spend but never stop it.<span class="ev">stx-feature/SKILL.md:423-430</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G7.</b> Add <code>config.token_budget</code> and halt when it's crossed.</td></tr>
+    <tr><td class="id">4.5</td><td>Reusing a spoke that already holds useful context is cheaper than starting a new one.</td>
+      <td>Not specified. On a Reviewer bounce the skill says “bounce to Dev with concerns[]” without saying whether to continue the same Dev agent or start a new one. In practice a new one starts and re-reads its brief, the map and the code.<span class="ev">stx-feature/SKILL.md:373</span></td>
+      <td><span class="pill a">Partial</span></td><td><b>G8.</b> On iterations 2+, continue the same Dev agent with only the delta.</td></tr>
+
+    <tr class="grp"><td colspan="5">Cross-cutting</td></tr>
+    <tr><td class="id">X.1</td><td>Human decisions are collected by the hub and then carried into every relevant brief.</td>
+      <td>Three approval gates with an audit trail. <code>--autonomous</code> logs auto-approvals. But autonomous <em>assumptions</em> have no place in the schema: the Analyst is told to “record assumptions on each Feature card”, which has no such field, and the Architect is told to write them “inline in architecture-verse.html”, which contradicts “write no HTML”.<span class="ev">stx-feature/SKILL.md:268, 290 vs 116-118</span></td>
+      <td><span class="pill g">Met</span><span class="ev">(contradiction → G9)</span></td><td><b>G9.</b> Add <code>assumptions[]</code> to the schema and carry it into briefs.</td></tr>
+  </table></div>
+  <p style="font-size:13.5px;color:var(--muted)">Count over 21 rows: Met (9) = 1.1, 1.2, 1.4, 2.4, 3.1, 3.3, 4.2, 4.3, X.1. Partial (10) = 1.5, 1.6, 1.7, 2.1, 2.2, 3.2, 3.4, 4.1, 4.4, 4.5. Gap (2) = 1.3, 2.3. <code>/stx-fix</code> shares the same hub design, and its differences are listed under G10.</p>
+</div></section>
+
+<!-- ============ CHECKPOINTS ============ -->
+<section id="checkpoints"><div class="wrap">
+  <div class="kicker">03 · The lesson's own test</div>
+  <h2>Would stx-skills pass the seven checkpoints?</h2>
+  <p class="lede">Each checkpoint is a failure scenario. The question here isn't whether the repo knows the right answer, but whether the same failure could happen inside a wave.</p>
+  <div class="scroll"><table class="tbl">
+    <tr><th>CP</th><th>Lesson scenario → right answer</th><th>Same failure in stx-skills?</th><th>Result</th></tr>
+    <tr><td class="id">1</td><td>The user picked an auth provider three turns earlier, and the subagent ignored it → the coordinator writes the choice into the delegation prompt.</td><td><b>Yes, one level down.</b> If the user tells the Architect “use the existing Supabase RLS helper, not a new policy”, the Architect records that in <code>task.notes</code>. <code>buildBrief</code> drops <code>notes</code> for the Dev and the Reviewer, so the Dev never sees the decision and the Reviewer can't hold the Dev to it.</td><td><span class="pill r">Fails</span></td></tr>
+    <tr><td class="id">2</td><td>What does the coordinator use to choose subagents? → the <code>description</code> field.</td><td>stx selects by explicit table, which is deterministic and fine for a fixed pipeline. Registered persona descriptions are written as “what”, not “when”.</td><td><span class="pill a">Partly</span></td></tr>
+    <tr><td class="id">3</td><td>Every stage runs for every input → a cheap planning step, then invoke only what's needed.</td><td>Every wave runs every phase. The only cost lever is the user picking <code>/stx-fix</code> or <code>--no-test</code>.</td><td><span class="pill r">Fails</span></td></tr>
+    <tr><td class="id">4</td><td>What sets the full scope of the research? → the facets list.</td><td>The Analyst's Features and the Architect's Tasks are the facets, and they sit behind gates. The gates are where a human can spot a missing facet.</td><td><span class="pill g">Passes</span></td></tr>
+    <tr><td class="id">5</td><td>Okta vs Auth0 decision missing from the billing subagent → put it in the Agent tool's prompt text.</td><td>Same root cause as CP1. Interview answers reach the Analyst, but only as distilled acceptance criteria. Later roles see none of the transcript.</td><td><span class="pill a">Partly</span></td></tr>
+    <tr><td class="id">6</td><td>Five-stage ticket triage → a light classifier returning <code>{complexity, required_subagents}</code>.</td><td>No such step. This is G2.</td><td><span class="pill r">Fails</span></td></tr>
+    <tr><td class="id">7</td><td>EV-charging plan split into two narrow technical facets → coverage failure.</td><td>Possible: a Feature's criteria can be left uncovered by tasks, and nothing catches it. Gate 2 is a human check, not a structural one. This is G5.</td><td><span class="pill a">Partly</span></td></tr>
+  </table></div>
+</div></section>
+
+<!-- ============ GAPS ============ -->
+<section id="gaps"><div class="wrap">
+  <div class="kicker">04 · Gaps, ranked</div>
+  <h2>Ten changes, most valuable first</h2>
+  <p class="lede">Each card gives the lesson's principle, what the repo does now, and the smallest change that closes the gap. These are proposals for study. Nothing has been changed in the skills.</p>
+
+  <div id="g1" class="gap hi"><h4><span class="pill hi">High</span> G1 · The Dev and Reviewer briefs drop the Architect's decisions</h4>
+    <div class="cols"><div><b>Today</b><code>buildBrief()</code> for <code>dev</code> and <code>reviewer</code> sends id, title, tier, scope, depends_on, test hint, patterns, test path, iterations and status. It sends no <code>task.notes</code>, even though <code>stx-architect.md:44</code> tells the Architect to record decisions there. It also drops the feature's <code>actor</code>, <code>existing_system_impact</code> and per-feature <code>out_of_scope</code>.</div>
+    <div><b>Change</b>Add <code>task.notes</code>, the feature's <code>out_of_scope</code> and <code>existing_system_impact</code>, and a new <code>decisions[]</code> list (user answers from <code>interviews[]</code> tagged with the task or feature they bind) to the dev and reviewer briefs. Add a reviewer checklist item: “diff contradicts a recorded decision”. This is roughly a 15-line change in <code>src/skills/stx-feature.ts</code>, plus a schema field.</div></div></div>
+
+  <div id="g2" class="gap hi"><h4><span class="pill hi">High</span> G2 · The same pipeline runs for every request</h4>
+    <div class="cols"><div><b>Today</b>Analyst, Architect and QA (each behind a gate), then Dev, Reviewer and QA for every task. A one-component UI tweak spends the same planning tokens as a four-tier feature. Lesson §2 calls this exact shape the anti-pattern.</div>
+    <div><b>Change</b>Add a Step 1.7 triage. The orchestrator makes one cheap structured call (it could run on Haiku), or applies a rule over <code>codebase-map.md</code>, and returns <code>{complexity: lite|standard|full, required_roles[], task_budget}</code>. In <b>lite</b>, the Analyst and Architect merge into one “Planner” pass with a single gate, and the Reviewer still runs. Record the triage in <code>wave-state.json</code> so the choice can be audited.</div></div></div>
+
+  <div id="g3" class="gap"><h4><span class="pill md">Med</span> G3 · Subagents write the shared state directly</h4>
+    <div class="cols"><div><b>Today</b>The Analyst, Architect, QA and Reviewer each edit <code>wave-state.json</code>. With three Dev tasks in parallel, three Reviewers can append to the same file at the same time, and the last write wins. It also means the Reviewer, described as “read-only”, has to have write access.</div>
+    <div><b>Change</b>Spokes return a JSON block as their final message, which is what the lesson means by “only the final message returns”. The orchestrator writes it with a new CLI command, <code>stx-feature apply &lt;wave&gt; --from &lt;json&gt;</code>, which validates the fragment against the schema before merging. One writer, validated input, and a Reviewer that really is read-only.</div></div></div>
+
+  <div id="g4" class="gap"><h4><span class="pill md">Med</span> G4 · Role limits are prose, not configuration</h4>
+    <div class="cols"><div><b>Today</b>Personas carry no <code>tools:</code>, <code>model:</code> or turn limit, and they're pasted into <code>general-purpose</code> agents. “Dev must not edit tests” is enforced after the fact, by the Reviewer reading the diff.</div>
+    <div><b>Change</b>Spawn by <code>subagent_type: stx-reviewer</code> and so on, since the personas are already registered. Declare <code>tools: Read, Grep, Glob, Bash</code> (or <code>disallowedTools: Edit, Write</code>) for the Reviewer and pick a <code>model</code> and <code>effort</code> per role. These are documented subagent frontmatter fields, and the harness enforces them. Add a <code>PreToolUse</code> hook that blocks <code>Edit</code>/<code>Write</code> on test globs for Dev agents. That turns a halt verdict into a prevented action. Start each description with “Only spawned by /stx-feature…”.</div></div></div>
+
+  <div id="g5" class="gap"><h4><span class="pill md">Med</span> G5 · No check that tasks cover every acceptance criterion</h4>
+    <div class="cols"><div><b>Today</b>Task-to-test is 1:1. Acceptance-criterion-to-task isn't modelled, so a missing criterion is invisible until a human notices it.</div>
+    <div><b>Change</b>Give criteria stable ids (<code>F1.AC1</code>) and add <code>task.covers[]</code>. <code>stx-feature validate</code> fails if any criterion is uncovered, and <code>architecture-verse.html</code> renders a coverage matrix. This is lesson §3's completeness check, done deterministically.</div></div></div>
+
+  <div id="g6" class="gap"><h4><span class="pill md">Med</span> G6 · No wave-level refinement pass, and QA reruns cost a whole agent</h4>
+    <div class="cols"><div><b>Today</b>The wave ends when all tasks are green. Nothing re-reads the combined diff against <code>initial_request</code>. Separately, each QA rerun spawns an LLM agent to run one test command.</div>
+    <div><b>Change</b>(a) Step 7.5: one Reviewer pass over the whole diff and the coverage matrix, returning <code>gaps[]</code>. Each gap becomes a targeted new task, or a recorded decision to defer it. Cap it at one round. (b) The orchestrator runs the test command itself. QA is spawned only when the result is red and needs diagnosing, or when a test needs changing.</div></div></div>
+
+  <div id="g7" class="gap"><h4><span class="pill md">Med</span> G7 · No budget, no turn caps, no rule for partial output</h4>
+    <div class="cols"><div><b>Today</b>Iteration caps exist. Token and dollar spend is recorded after the fact. There's no rule for an empty hand-back, a malformed <code>open_questions</code> block or a truncated answer.</div>
+    <div><b>Change</b>Add <code>config.token_budget</code>, which halts and writes <code>handoff.md</code> when crossed. Add a hand-back check that the result is non-empty and matches the persona's declared output shape. If it doesn't, re-delegate once with the error, then halt. Set <code>maxTurns</code> in each persona's frontmatter. Claude Code subagents support it, as does <code>AgentDefinition</code> in the Agent SDK.</div></div></div>
+
+  <div id="g8" class="gap lo"><h4><span class="pill lo">Low</span> G8 · A fresh Dev on every bounce</h4>
+    <div class="cols"><div><b>Today</b>It isn't specified, so in practice each iteration spawns a new Dev that re-reads the brief, the map and the code.</div>
+    <div><b>Change</b>For iterations 2+, continue the same Dev agent (Claude Code <code>SendMessage</code>, or a resumed session in the SDK) with only the Reviewer's <code>concerns[]</code> or QA's failure. Start fresh only after an Architect escalation, when the brief itself has changed.</div></div></div>
+
+  <div id="g9" class="gap lo"><h4><span class="pill lo">Low</span> G9 · Autonomous assumptions have nowhere to go</h4>
+    <div class="cols"><div><b>Today</b><code>SKILL.md:268</code> says to record assumptions “on each Feature card”, which has no such field. <code>SKILL.md:290</code> says to write them into <code>architecture-verse.html</code>, against the JSON-only rule at <code>SKILL.md:116</code>.</div>
+    <div><b>Change</b>Add <code>assumptions[]</code> to features and tasks. Render it, carry it into briefs, and list it at the top of <code>result.html</code> next to the auto-approved gates.</div></div></div>
+
+  <div id="g10" class="gap lo"><h4><span class="pill lo">Low</span> G10 · <code>/stx-fix</code> has the same delegation gaps</h4>
+    <div class="cols"><div><b>Today</b>The Coder prompt is built from rendered prompt sections. There's no brief CLI, and <code>fix-state.json</code> is written by the orchestrator, which is good. Coder bounces aren't specified either.</div>
+    <div><b>Change</b>Apply G4 (tool limits and the test-protection hook), G7 (hand-back check) and G8 (continue the Coder) here as well. The QA/Coder shape is otherwise exactly the lesson's two-spoke loop.</div></div></div>
+</div></section>
+
+<!-- ============ ADHERENCE ============ -->
+<section id="scores"><div class="wrap">
+  <div class="kicker">05 · Adherence scores</div>
+  <h2>Every issue, scored out of 10</h2>
+  <p class="lede">The ten gap cards above split into 23 separate issues. Each is scored for how closely stx-skills follows the best practice today: <b>10</b> means it follows the practice fully, <b>1</b> means it ignores it. The scores are this review's judgement, and the “Why” column gives the reason for each.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-num">23</div><div class="stat-lbl">Issues</div></div>
+    <div class="stat a"><div class="stat-num">3.7</div><div class="stat-lbl">Average / 10</div></div>
+    <div class="stat r"><div class="stat-num">11</div><div class="stat-lbl">Scored 1–3</div></div>
+    <div class="stat a"><div class="stat-num">12</div><div class="stat-lbl">Scored 4–6</div></div>
+  </div>
+
+  <div class="scroll"><table class="tbl">
+    <tr><th style="width:4%">#</th><th style="width:27%">Issue</th><th style="width:24%">Best practice (source)</th><th style="width:9%">Score</th><th style="width:28%">Why this score</th><th style="width:8%">Gap</th></tr>
+    <tr><td class="id">I1</td><td>Dev and Reviewer briefs leave out <code>task.notes</code>, where the Architect records decisions.<span class="ev">stx-architect.md:44 · src/skills/stx-feature.ts:692-725</span></td><td>Every decision that should shape a spoke goes into its delegation prompt. <span class="ev">Lesson §1, CP1</span></td><td><span class="score r">2/10</span><span class="bar"><i style="width:20%;background:var(--red)"></i></span></td><td>The decision is written down, then the code that builds the brief drops it. This is the lesson's CP1 failure. Not a 1 because the brief mechanism exists and the fix is small.</td><td class="id"><a href="#g1">G1</a><span class="ev"><span class="pill hi">High</span></span></td></tr>
+    <tr><td class="id">I2</td><td>Briefs leave out the feature's <code>out_of_scope</code>, <code>existing_system_impact</code> and <code>actor</code>.<span class="ev">src/skills/stx-feature.ts:692-725</span></td><td>Each brief states clear task boundaries. <span class="ev">Anthropic multi-agent research post</span></td><td><span class="score a">4/10</span><span class="bar"><i style="width:40%;background:var(--amber)"></i></span></td><td>Per-task <code>scope_paths</code> give a file boundary. The feature-level limits never reach the Dev.</td><td class="id"><a href="#g1">G1</a><span class="ev"><span class="pill hi">High</span></span></td></tr>
+    <tr><td class="id">I3</td><td>Interview answers reach only the Analyst, and only as distilled acceptance criteria.</td><td>User decisions are carried into every brief they affect. <span class="ev">Lesson CP5, X.1</span></td><td><span class="score a">4/10</span><span class="bar"><i style="width:40%;background:var(--amber)"></i></span></td><td>The Analyst gets the full transcript. Later roles get nothing marked as a decision.</td><td class="id"><a href="#g1">G1</a><span class="ev"><span class="pill hi">High</span></span></td></tr>
+    <tr><td class="id">I4</td><td>Every request runs the full Analyst → Architect → QA → Dev → Reviewer → QA pipeline.<span class="ev">stx-feature/SKILL.md:139-141</span></td><td>A cheap triage step returns <code>{complexity, required_subagents}</code>, and only those run. <span class="ev">Lesson §2.3, CP3, CP6</span></td><td><span class="score r">2/10</span><span class="bar"><i style="width:20%;background:var(--red)"></i></span></td><td>This is the anti-pattern the lesson names. The only way out is the user choosing <code>/stx-fix</code> or <code>--no-test</code>.</td><td class="id"><a href="#g2">G2</a><span class="ev"><span class="pill hi">High</span></span></td></tr>
+    <tr><td class="id">I5</td><td>Nothing pushes back on splitting a feature into many narrow tasks.</td><td>More narrow subtasks isn't more thorough. <span class="ev">Lesson §3.4</span></td><td><span class="score a">5/10</span><span class="bar"><i style="width:50%;background:var(--amber)"></i></span></td><td>One-tier-per-task and narrow-scope rules exist. There is no task budget and no "fewest tasks that cover the criteria" rule.</td><td class="id"><a href="#g2">G2</a><span class="ev"><span class="pill hi">High</span></span></td></tr>
+    <tr><td class="id">I6</td><td>The Analyst, Architect, QA and Reviewer write straight into <code>wave-state.json</code>.<span class="ev">stx-feature/SKILL.md:106</span></td><td>Only the final message returns, and the hub controls what flows where. <span class="ev">Lesson §1.6</span></td><td><span class="score a">4/10</span><span class="bar"><i style="width:40%;background:var(--amber)"></i></span></td><td>The read side is well controlled with per-role briefs. The write side bypasses the hub.</td><td class="id"><a href="#g3">G3</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I7</td><td>Parallel Reviewers append to the same file, so the last write wins.<span class="ev">stx-reviewer.md:32 · SKILL.md:332-335</span></td><td>Shared state has a single writer. <span class="ev">Lesson §1.6</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>With three tasks in parallel, a verdict can be lost silently. Nothing detects it.</td><td class="id"><a href="#g3">G3</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I8</td><td>The Reviewer is called read-only but told to append its verdict to state.<span class="ev">stx-reviewer.md:32 vs :118</span></td><td>A persona's instructions don't contradict each other. <span class="ev">Claude Code subagents docs</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>The model has to guess which instruction wins, and the Reviewer needs write access it shouldn't have.</td><td class="id"><a href="#g3">G3</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I9</td><td>No persona declares <code>tools</code> or <code>disallowedTools</code>, so the "read-only" Reviewer has Edit and Write.<span class="ev">.claude/agents/*.md frontmatter</span></td><td>Least privilege per role, enforced by the harness rather than prose. <span class="ev">Claude Code subagents docs · Lesson §1.7</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>The fields exist and the harness enforces them. None are used.</td><td class="id"><a href="#g4">G4</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I10</td><td>Test-file protection is caught after the fact, by the Reviewer reading the diff.</td><td>Block a forbidden action before it happens with a <code>PreToolUse</code> hook. <span class="ev">Claude Code hooks docs</span></td><td><span class="score a">4/10</span><span class="bar"><i style="width:40%;background:var(--amber)"></i></span></td><td>The edit is detected and the loop halts, but only after the edit is made and the tokens are spent.</td><td class="id"><a href="#g4">G4</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I11</td><td>Personas are pasted into <code>general-purpose</code> agents, with no <code>model</code> or <code>effort</code> per role.<span class="ev">stx-feature/SKILL.md:30, 253</span></td><td>Spawn registered subagent types, each with its own configuration. <span class="ev">Claude Code subagents docs</span></td><td><span class="score a">4/10</span><span class="bar"><i style="width:40%;background:var(--amber)"></i></span></td><td>It works, but every role runs on the session's model and loses per-role settings.</td><td class="id"><a href="#g4">G4</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I12</td><td>Persona descriptions say what each one is, not when to use it.</td><td>The <code>description</code> field tells the coordinator when to delegate. <span class="ev">Lesson §2.2, CP2</span></td><td><span class="score a">5/10</span><span class="bar"><i style="width:50%;background:var(--amber)"></i></span></td><td>Harmless inside a wave, where a table picks the role. Outside a wave it invites stray automatic delegation.</td><td class="id"><a href="#g4">G4</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I13</td><td>Nothing maps acceptance criteria to tasks, so an uncovered criterion passes validation.<span class="ev">wave-state.schema.json</span></td><td>Facets are checked for completeness. A missing facet can't be fixed by synthesis. <span class="ev">Lesson §3.2, CP7</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>Gate 2, a human read, is the only safeguard.</td><td class="id"><a href="#g5">G5</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I14</td><td>The wave ends at "all tasks green". Nothing re-checks the whole diff against <code>initial_request</code>.<span class="ev">stx-feature/SKILL.md:402-405</span></td><td>Synthesis is the start of the loop: find gaps, send targeted work, synthesize again. <span class="ev">Lesson §4.1</span></td><td><span class="score a">4/10</span><span class="bar"><i style="width:40%;background:var(--amber)"></i></span></td><td>The per-task loop is solid. The finished whole is never reviewed.</td><td class="id"><a href="#g6">G6</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I15</td><td>Each QA rerun spawns a whole LLM agent to run one test command.<span class="ev">stx-feature/SKILL.md:362-379</span></td><td>Use the simplest thing that works. Deterministic steps belong in code. <span class="ev">Building effective agents</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>Running a test is deterministic. It costs a full agent's tokens on every iteration.</td><td class="id"><a href="#g6">G6</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I16</td><td>No token or dollar budget stops a wave.<span class="ev">stx-feature/SKILL.md:423-430</span></td><td>A total session budget backs every loop. <span class="ev">Lesson §4.4</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>Spend is recorded in <code>usage</code> and <code>/stx-report</code>, but only after the fact.</td><td class="id"><a href="#g7">G7</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I17</td><td>No persona sets <code>maxTurns</code>.</td><td>A turn cap per subagent. <span class="ev">Lesson §4.4 · Claude Code subagents docs</span></td><td><span class="score r">2/10</span><span class="bar"><i style="width:20%;background:var(--red)"></i></span></td><td>The field is available and unused. A runaway agent is bounded only by the outer iteration cap.</td><td class="id"><a href="#g7">G7</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I18</td><td>No rule for an empty, malformed or truncated hand-back.<span class="ev">stx-feature/SKILL.md:432-448</span></td><td>The hub runs the same checks on every result and decides whether to resume, re-delegate or proceed. <span class="ev">Lesson §1.5</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>Schema validation catches bad state before a render. It doesn't check what an agent hands back.</td><td class="id"><a href="#g7">G7</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I19</td><td>Iteration caps (soft 3, hard 5) are counted by the model, from prose.<span class="ev">stx-feature/SKILL.md:396-398</span></td><td>Loop control lives in code once the plan's shape is known. <span class="ev">Building effective agents · Claude Code workflows docs</span></td><td><span class="score a">6/10</span><span class="bar"><i style="width:60%;background:var(--amber)"></i></span></td><td>The caps are explicit, logged and reliable for short loops. A counter in prose can still drift. Closed by step 2 of §09 (<code>stx-feature next</code>).</td><td class="id"><a href="#recommend">Rec. 2</a><span class="ev"><span class="pill md">Med</span></span></td></tr>
+    <tr><td class="id">I20</td><td>A new Dev agent starts on every bounce and re-reads the brief, map and code.<span class="ev">stx-feature/SKILL.md:373</span></td><td>Reuse a spoke that already holds the context. <span class="ev">Lesson §4.5</span></td><td><span class="score a">5/10</span><span class="bar"><i style="width:50%;background:var(--amber)"></i></span></td><td>Not specified rather than wrong. It costs tokens, not correctness.</td><td class="id"><a href="#g8">G8</a><span class="ev"><span class="pill lo">Low</span></span></td></tr>
+    <tr><td class="id">I21</td><td>Autonomous assumptions have no field in the schema.<span class="ev">stx-feature/SKILL.md:268</span></td><td>Decisions the hub makes for the user are recorded and carried into briefs. <span class="ev">Lesson X.1</span></td><td><span class="score a">4/10</span><span class="bar"><i style="width:40%;background:var(--amber)"></i></span></td><td>Auto-approved gates are logged. The assumptions behind them have nowhere to go.</td><td class="id"><a href="#g9">G9</a><span class="ev"><span class="pill lo">Low</span></span></td></tr>
+    <tr><td class="id">I22</td><td>The Architect is told to write assumptions into <code>architecture-verse.html</code>, against the write-no-HTML rule.<span class="ev">stx-feature/SKILL.md:290 vs 116</span></td><td>A skill's instructions don't contradict each other. <span class="ev">Agent Skills docs</span></td><td><span class="score r">3/10</span><span class="bar"><i style="width:30%;background:var(--red)"></i></span></td><td>Either the rule breaks or the assumptions are lost, depending on which line the model follows.</td><td class="id"><a href="#g9">G9</a><span class="ev"><span class="pill lo">Low</span></span></td></tr>
+    <tr><td class="id">I23</td><td><code>/stx-fix</code> has no tool limits, no hand-back check and no rule for reusing the Coder.</td><td>The same practices as G4, G7 and G8. <span class="ev">Lesson §1.5, §1.7, §4.5</span></td><td><span class="score a">5/10</span><span class="bar"><i style="width:50%;background:var(--amber)"></i></span></td><td>Better than <code>/stx-feature</code> on state: only the orchestrator writes <code>fix-state.json</code>. The other gaps are the same.</td><td class="id"><a href="#g10">G10</a><span class="ev"><span class="pill lo">Low</span></span></td></tr>
+  </table></div>
+  <p style="font-size:13.5px;color:var(--muted)">Scale: 1–3 the practice isn't followed; 4–6 partly followed; 7–9 mostly followed; 10 fully followed. No issue scores 7 or more, because an issue that mostly follows the practice isn't listed as a gap. The lowest scores (2/10) are the dropped decisions in the Dev brief (I1), the fixed pipeline (I4) and the missing turn caps (I17). For what is already done well, see §06.</p>
+</div></section>
+
+<!-- ============ STRENGTHS ============ -->
+<section id="strengths"><div class="wrap">
+  <div class="kicker">06 · Keep as-is</div>
+  <h2>Where stx-skills already goes beyond the lesson</h2>
+  <ul>
+    <li><b>Subagents only ask questions through the hub.</b> The <code>open_questions[]</code> protocol, capped at 2 rounds per agent, is a cleaner answer to “subagents can't see the user” than the lesson gives.</li>
+    <li><b>Briefs are code, not prose.</b> <code>stx-feature brief</code> builds each delegation prompt's data by a deterministic function, which is why G1 is a one-file fix.</li>
+    <li><b>Shared context is built once.</b> <code>codebase-map.md</code> stops N agents from each re-exploring the repo, which cuts the token multiplier the lesson warns about.</li>
+    <li><b>The scheduler won't start two tasks that could collide.</b> <code>depends_on</code> plus non-overlapping <code>scope_paths</code> is lesson §3's non-overlap rule, enforced before spawning.</li>
+    <li><b>An integrity gate in the loop.</b> The Reviewer between Dev and QA catches the gamed-test failure (SUT mocked, assertion weakened), which a plain refinement loop would accept as green.</li>
+    <li><b>Artifacts can't contradict the state.</b> HTML is rendered from validated JSON and never hand-edited, so what the observer sees is trustworthy.</li>
+    <li><b>Strategy changes, not just retries.</b> Escalation to the Architect on the soft cap is the lesson's “change strategy”, recorded as a Revision.</li>
+  </ul>
+</div></section>
+
+<!-- ============ STUDY ============ -->
+<section id="study"><div class="wrap">
+  <div class="kicker">07 · Independent study</div>
+  <h2>Are workflows like these written as skills, or with an SDK?</h2>
+  <p class="lede">Both, and the choice turns on two questions: <b>who runs the agent loop</b>, and <b>where the orchestration logic lives</b>, in prose a model follows or in code. stx-skills sits at one end of that range: prose run by Claude Code, with deterministic code for the parts that must not drift. There are five other ways to build the same coordinator, and two of them stay inside Claude Code.</p>
+
+  <div class="flow">
+    <div><h4>A · What stx-skills does (prose orchestration)</h4><pre>user ──/stx-feature──▶ Claude Code session
+                         │ reads SKILL.md (the "program")
+                         │ model follows steps, gates via AskUserQuestion
+                         ├─ Agent(general-purpose + persona.md) ─▶ Analyst
+                         ├─ stx-feature brief/render/validate  (code)
+                         ├─ Agent(...) ─▶ Architect ─▶ QA
+                         └─ loop: Dev ⇄ Reviewer ⇄ QA  (model counts caps)
+state: wave-state.json   runtime: user's terminal + worktree</pre></div>
+    <div><h4>C · The same wave in code (Agent SDK)</h4><pre>runWave(request):
+  state = init()
+  plan  = await query(triagePrompt, {outputFormat: schema})
+  feats = await query(analyst, {agents, allowedTools:[Read,Grep]})
+  await gate(feats)                       // your UI / CLI prompt
+  tasks = await query(architect, ...)
+  for batch in schedule(tasks):           // code owns caps & order
+    await Promise.all(batch.map(t =>
+      loop(t, maxIter=5, dev, reviewer, runTests)))
+  render(state)
+hooks: PreToolUse blocks test edits; maxTurns per call</pre></div>
+  </div>
+
+  <h3>The six approaches</h3>
+  <div class="scroll"><table class="tbl">
+    <tr><th>#</th><th>Approach</th><th>You write</th><th>Who runs the loop</th><th>Typical use</th></tr>
+    <tr><td class="id">A</td><td><b>Claude Code skill + subagents</b> (this repo)</td><td><code>SKILL.md</code> steps, <code>.claude/agents/*.md</code>, optional helper CLIs</td><td>The interactive Claude Code session follows the prose. Subagents are spawned with the Agent tool.</td><td>Developer workflows run inside the IDE or terminal, with a human at the gates</td></tr>
+    <tr><td class="id">B</td><td><b>Claude Code plugin</b> (same runtime, packaged)</td><td>The same files plus <code>hooks</code>, commands and MCP config, in a plugin with a manifest</td><td>The same as A</td><td>Shipping a set of skills and agents to a team. It replaces a custom npx installer with versioned marketplace installs.</td></tr>
+    <tr><td class="id">A+</td><td><b>Claude Code dynamic workflow</b> (same runtime, plan in code)</td><td>A JavaScript script using <code>agent()</code>, <code>parallel()</code> and <code>pipeline()</code>, saved in <code>.claude/workflows/</code> or shipped in a plugin's <code>workflows/</code></td><td>The script holds the plan. Claude Code runs each <code>agent()</code> as a subagent, and intermediate results stay in script variables, not in Claude's context.</td><td>Fan-out and pipelines with a known shape inside Claude Code. The docs say: “A workflow moves the plan into code.” It can't stop mid-run to ask the user a question; it pauses only for permission prompts.</td></tr>
+    <tr><td class="id">C</td><td><b>Claude Agent SDK</b> (TS/Python)</td><td>A program that calls <code>query()</code> with options: <code>agents</code>, allowed tools, hooks, permission callback, turn limits, structured output</td><td>The SDK, which is the Claude Code harness as a library, driven by your code. Your code can also own the outer loop.</td><td>Headless or CI agents, products with their own UI, deterministic pipelines that still use Claude Code's file and bash tools. It can load the same <code>.claude/skills</code> and agents from disk.</td></tr>
+    <tr><td class="id">D</td><td><b>Claude API: manual loop or Tool Runner</b></td><td>Every tool (read, edit, bash, test runner), the loop, state and context management</td><td>Your code: <code>while stop_reason == "tool_use"</code>, or the SDK's Tool Runner</td><td>Non-coding agents, or full control with no harness dependency. Rebuilding coding tools is a lot of work.</td></tr>
+    <tr><td class="id">E</td><td><b>Managed Agents</b> (beta, hosted)</td><td>Agent configs (model, system, tools, roster), environment, outcome rubric</td><td>Anthropic runs the loop and a sandbox container per session</td><td>Hosted, scheduled or long-running agents. Multi-agent rosters with persistent threads. <em>Outcomes</em> give a built-in iterate → grade → revise loop.</td></tr>
+  </table></div>
+
+  <h3>Comparison on the dimensions the lesson cares about</h3>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Dimension</th><th>A · Skill (stx today)</th><th>A+ · Workflow script</th><th>C · Agent SDK</th><th>D · Raw API / Tool Runner</th><th>E · Managed Agents</th></tr>
+    <tr><td><b>Routing through the hub</b></td><td>Prose. The model is the hub and follows the steps most of the time.</td><td>The script is the hub, so routing is guaranteed.</td><td>Code is the hub, which makes it guaranteed.</td><td>Code is the hub.</td><td>The coordinator agent is the hub. Rosters are config, and delegation tools come automatically.</td></tr>
+    <tr><td><b>Delegation prompt contents</b></td><td>Assembled by the model from instructions. stx already uses code (<code>brief</code>) for the data.</td><td>Built by the script from variables.</td><td>Built by code. You can unit-test that a decision reaches a brief.</td><td>Built by code.</td><td>Written by the coordinator model at runtime.</td></tr>
+    <tr><td><b>Selecting spokes per query</b></td><td>Possible in prose (G2), or by the model reading persona descriptions.</td><td>A triage <code>agent()</code> returns a structured result, then the script branches on it.</td><td>A triage <code>query()</code> with structured output, then an <code>if</code>.</td><td>The same, by hand.</td><td>The model picks from the roster by <code>description</code>. Workflows can be switched on or off.</td></tr>
+    <tr><td><b>Refinement loop &amp; caps</b></td><td>The model counts iterations. That's reliable for short loops, but a counter in prose can drift.</td><td>JavaScript loops with counters. Runs can be resumed in the same session by replaying saved results.</td><td>Loop counters in code, <code>maxTurns</code> per call. Deterministic.</td><td>Code.</td><td><code>outcomes</code>: a separate grader context scores against a rubric, with <code>max_iterations</code> (default 3, max 20).</td></tr>
+    <tr><td><b>Role and tool enforcement</b></td><td>Agent frontmatter (<code>tools</code>, <code>disallowedTools</code>, <code>model</code>, <code>maxTurns</code>, <code>hooks</code>), permission rules and hooks are all available. stx uses none (G4).</td><td>The same agent definitions, hooks and permissions as A.</td><td>Allowed and disallowed tools, a permission callback and hooks, all in code.</td><td>Only the tools you hand over exist.</td><td>Per-agent toolsets and permission policies (<code>always_allow</code> / <code>always_ask</code>).</td></tr>
+    <tr><td><b>Human-in-the-loop gates</b></td><td><b>Best in class.</b> <code>AskUserQuestion</code> in the user's own session.</td><td><b>Weak.</b> There's no user input mid-run, so each gate would end one run and start the next.</td><td>You build the UI. The permission callback or your own prompts act as gates.</td><td>You build it.</td><td>Tool confirmations and a session event stream. You build the UI.</td></tr>
+    <tr><td><b>Cost control</b></td><td>Observed afterwards (<code>/stx-report</code>). No hard stop.</td><td>Hard limits: 16 agents at once by default and 1,000 <code>agent()</code> calls per run, plus large-run warnings.</td><td><code>maxBudgetUsd</code> (the run fails with <code>error_max_budget_usd</code>), <code>maxTurns</code>, plus effort and model per call.</td><td>Full control, including task budgets.</td><td>A hard dollar cap per session. Cheaper worker models in the roster.</td></tr>
+    <tr><td><b>Parallelism</b></td><td>Several Agent calls in one turn. The model schedules them.</td><td><code>parallel()</code> / <code>pipeline()</code>. The script schedules them.</td><td><code>Promise.all</code> over sessions. Code schedules them.</td><td>Code.</td><td>Parallel threads in one shared container.</td></tr>
+    <tr><td><b>Runs where</b></td><td>The user's machine and worktree, with their auth, MCP and browser.</td><td>The same as A, and also in <code>claude -p</code> or the SDK once a permission rule allows the Workflow tool.</td><td>Anywhere Node or Python runs: laptop, CI, server.</td><td>Anywhere.</td><td>Anthropic's container. The repo has to be mounted or cloned, and local MCP or browser isn't available.</td></tr>
+    <tr><td><b>Testability</b></td><td>Hard. Behaviour lives in prose, so only end-to-end evals of whole waves work.</td><td>Medium. The plan is readable code. The agents' work isn't unit-testable.</td><td>The orchestrator can be unit-tested with a mocked <code>query()</code>, and evals per step.</td><td>The same.</td><td>Evals at session level. Configs are versioned objects.</td></tr>
+    <tr><td><b>Distribution</b></td><td>Copy files: the npx installer, or a plugin (B).</td><td>The workflows folder or a plugin. Needs a paid plan or API access, and on Pro it has to be turned on in <code>/config</code>.</td><td>An npm or PyPI package.</td><td>A package or service.</td><td>Agent IDs plus <code>ant apply</code> config files.</td></tr>
+    <tr><td><b>Effort to build</b></td><td>Lowest. Change prose, rerun.</td><td>Low to medium.</td><td>Medium. You write the orchestrator but inherit Claude Code's tools.</td><td>Highest for coding work.</td><td>Low to medium. Config, plus a client to read the event stream.</td></tr>
+  </table></div>
+
+  <h3>What the field does</h3>
+  <ul>
+    <li><b>Most published “skills” are type A.</b> Anthropic's own Agent Skills (<code>SKILL.md</code> with progressive disclosure, optional scripts), Claude Code plugins and community marketplace bundles are prompt packages that ship with small helper scripts. Using a skill as a multi-agent <em>orchestrator</em> is less common but documented. stx-skills is a heavier, more governed example than most.</li>
+    <li><b>Production pipelines that must be repeatable move to C, D or E.</b> Anthropic's multi-agent research system (a lead with parallel subagents) is code-orchestrated. Its own internal eval puts multi-agent runs at about 15× the tokens of a chat, and single agents at about 4×. It says each subagent brief needs <em>an objective, an output format, guidance on tools and sources, and clear task boundaries</em>. stx briefs have three of the four, and the dev brief's “boundaries” are missing the Architect's decisions (G1). Its “Building effective agents” guidance prefers deterministic <em>workflows</em> wherever the steps are known, and agents only where they aren't.</li>
+    <li><b>Hybrids are the norm.</b> Teams use Claude Code skills for the interactive developer loop and the Agent SDK for the same personas in CI or headless runs, pointing the SDK at the same <code>.claude/</code> directory. stx-skills already moved the drift-prone parts (render, brief, validate, map) into code, which is the usual first step.</li>
+    <li><b>Claude Code now covers the middle ground itself.</b> Dynamic workflows (A+) let a team keep Claude Code's tools, auth and worktree while the plan lives in a script. Skills and subagents remain the format for “Claude decides turn by turn”. The docs describe the difference as “who holds the plan”.</li>
+  </ul>
+
+  <div class="callout"><b>So is the stx approach the “right” way?</b> For an <em>interactive, gated developer workflow on the user's own worktree</em>, yes. The skill format is the only option where the gates run natively in the user's own session (<code>AskUserQuestion</code>), and where the worktree, local MCP servers, browser and auth come for free. Its weakness is that loop control lives in prose. G2–G8 are all, at bottom, “move this decision from prose into code or config”.</div>
+</div></section>
+
+<!-- ============ MAPPING ============ -->
+<section id="mapping"><div class="wrap">
+  <div class="kicker">08 · Concept map</div>
+  <h2>Each stx mechanism and its equivalent in the other approaches</h2>
+  <div class="scroll"><table class="tbl">
+    <tr><th>stx-skills today</th><th>Claude Code config (no new runtime)</th><th>Agent SDK</th><th>Managed Agents</th></tr>
+    <tr><td>Persona <code>.md</code> pasted into <code>general-purpose</code></td><td>Spawn the registered type by name. Frontmatter <code>tools</code>, <code>model</code></td><td>An entry in the <code>agents</code> option: description, prompt, tools, model</td><td>An agent object in a <code>multiagent</code> roster</td></tr>
+    <tr><td><code>stx-feature brief</code> JSON</td><td>Same (keep it)</td><td>The brief becomes the subagent prompt, from the same function</td><td>Written by the coordinator, or sent as files in the container</td></tr>
+    <tr><td><code>AskUserQuestion</code> gates</td><td>Same</td><td>Your CLI or UI between <code>query()</code> calls, plus the permission callback</td><td>Tool confirmations / <code>always_ask</code> policy</td></tr>
+    <tr><td>Reviewer catches test edits</td><td><code>PreToolUse</code> hook denies <code>Edit</code> on test globs</td><td>A hook in code, or tool permission rules</td><td>A permission policy, or no edit tool in the Dev's toolset for test paths (a custom tool)</td></tr>
+    <tr><td>Soft cap 3 / hard cap 5 (model counts)</td><td>Same, or the counter kept in the CLI (<code>stx-feature next</code>)</td><td><code>for</code> loop in code, <code>maxTurns</code></td><td><code>outcome.max_iterations</code></td></tr>
+    <tr><td>Reviewer + QA as the refinement judges</td><td>Same</td><td>A structured-output reviewer call, then the test command run in code</td><td>The outcome grader (separate context, rubric), plus a test-running tool</td></tr>
+    <tr><td><code>usage</code> observed afterwards</td><td><code>config.token_budget</code> checked by the orchestrator</td><td>Read usage from each result and stop in code</td><td>The session <code>budget</code>, a hard cap</td></tr>
+    <tr><td>New Dev every iteration</td><td>Continue the agent with <code>SendMessage</code></td><td>Resume the session</td><td>Persistent subagent thread</td></tr>
+  </table></div>
+</div></section>
+
+<!-- ============ RECOMMEND ============ -->
+<section id="recommend"><div class="wrap">
+  <div class="kicker">09 · Recommendation</div>
+  <h2>Stay a skill. Move decisions into code, in three steps.</h2>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Step</th><th>Scope</th><th>Closes</th><th>Runtime change</th></tr>
+    <tr><td class="id">1 · Config &amp; briefs</td><td>Fix the brief contents; add <code>covers[]</code>, <code>assumptions[]</code> and <code>decisions[]</code> to the schema; declare <code>tools</code>/<code>model</code> per persona; spawn by type; add the test-protection hook; resolve the HTML contradiction.</td><td>G1, G4, G5, G9</td><td>None. Same skill, same installer.</td></tr>
+    <tr><td class="id">2 · Hub owns state &amp; loop</td><td>Add <code>stx-feature apply</code> (single writer) and <code>stx-feature next</code>, which returns the next eligible action from state and caps (counters live in code, not prose). Add triage at Step 1.7, a wave-level coverage pass, a token budget, and the orchestrator running tests itself.</td><td>G2, G3, G6, G7</td><td>None. The skill calls the CLI more often.</td></tr>
+    <tr><td class="id">3 · Optional headless runner</td><td>An Agent SDK entry point (<code>stx-feature run --headless</code>) that drives the same personas, briefs and <code>next</code> for <code>--autonomous</code> and CI, with gates replaced by recorded auto-approvals. Another option for the Dev ↔ Reviewer ↔ QA phase alone is a saved Claude Code workflow (A+), started after Gate 3. That phase has no human gates, so the workflow's lack of mid-run questions doesn't matter there. Look at Managed Agents only if waves need to run hosted or on a schedule.</td><td>Test coverage for the orchestrator itself; reproducible autonomous runs</td><td>Adds a dependency on <code>@anthropic-ai/claude-agent-sdk</code></td></tr>
+  </table></div>
+  <p>Steps 1 and 2 keep what makes stx-skills good, the interactive gates in the user's own worktree. They also turn the lesson's three hardest rules (complete delegation briefs, selecting spokes per query, stopping with a budget) from things the model must remember into things code guarantees. Step 3 is the point where the Agent SDK pays for itself, and not before.</p>
+</div></section>
+
+<footer id="sources"><div class="wrap">
+  <b>Sources</b>
+  <ul>
+    <li>CertSafari, “Coordinator-subagent orchestration: hub-and-spoke routing, selection and refinement”, CCA-F Domain 1, Lesson 1.2: https://www.certsafari.com/anthropic/claude-certified-architect-foundations/learn/coordinator-task-decomposition-delegation-and-refinement-loops</li>
+    <li>Anthropic, “How we built our multi-agent research system”: https://www.anthropic.com/engineering/multi-agent-research-system</li>
+    <li>Anthropic, “Building effective agents”: https://www.anthropic.com/engineering/building-effective-agents</li>
+    <li>Claude Code docs: subagents https://code.claude.com/docs/en/sub-agents · hooks https://code.claude.com/docs/en/hooks · plugins https://code.claude.com/docs/en/plugins · skills https://code.claude.com/docs/en/skills</li>
+    <li>Claude Code docs: dynamic workflows https://code.claude.com/docs/en/workflows · headless https://code.claude.com/docs/en/headless · costs https://code.claude.com/docs/en/costs · agent teams https://code.claude.com/docs/en/agent-teams</li>
+    <li>Claude Agent SDK: https://code.claude.com/docs/en/agent-sdk/overview · subagents https://code.claude.com/docs/en/agent-sdk/subagents · skills https://code.claude.com/docs/en/agent-sdk/skills · permissions https://code.claude.com/docs/en/agent-sdk/permissions · structured outputs https://code.claude.com/docs/en/agent-sdk/structured-outputs</li>
+    <li>Agent Skills: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview · “Equipping agents for the real world with Agent Skills” https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills · Tool Runner https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner</li>
+    <li>Claude API &amp; Managed Agents: multi-agent sessions and outcomes https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration</li>
+    <li>Repo evidence: file:line references inline. These were taken from <code>main</code> at commit <code>03d94f2</code> (v1.12.0).</li>
+  </ul>
+  <p>Companion studies in this repo: <code>docs/stx-approach-validity-study-AUG2026.html</code>, <code>docs/fable5-stx-workflow-skills-audit.html</code>.</p>
+</div></footer>
+</body>
+</html>
